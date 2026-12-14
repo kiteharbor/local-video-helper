@@ -40,7 +40,7 @@ jobs:
 
       - name: No long dashes
         run: |
-          if git grep -n -I -e $'—' -e $'–' -- . ':!package-lock.json'; then
+          if git grep -n -I -e "$(printf '\342\200\224')" -e "$(printf '\342\200\223')" -- . ':!package-lock.json'; then
             echo "::error::Use a comma, a colon, brackets or two sentences instead of a long dash."
             exit 1
           fi

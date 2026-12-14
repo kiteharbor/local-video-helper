@@ -74,7 +74,7 @@ Two finished videos come with the tool, as plain files you can copy and change:
 | Video | What it shows |
 | --- | --- |
 | [`videos/example-pr-summary/`](videos/example-pr-summary/) | A pull request summary for testers, about 2 minutes, landscape, Modern style: the flow in boxes, the new endpoint, what to set up, the log lines and the edge cases. The pull request is made up. |
-| [`videos/example-git-tip/`](videos/example-git-tip/) | A 30-second tip for TikTok, Reels and Shorts, vertical, Lively style, with subtitles drawn on the video: a cover on the first frame and a terminal. |
+| [`videos/example-git-tip/`](videos/example-git-tip/) | A 26-second tip for TikTok, Reels and Shorts, vertical, Lively style, with subtitles drawn on the video: a cover on the first frame and a terminal. |
 
 To watch one, ask the assistant to render it, or run `./video render example-git-tip` (about
 two minutes on a laptop). The rendered files of both are also on the [latest release](../../releases/latest).
