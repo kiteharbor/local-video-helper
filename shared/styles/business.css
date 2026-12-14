@@ -1,0 +1,46 @@
+/* Style "business": calm and precise. Dark graphite, one blue accent, quiet motion.
+   For reports to product and management, metrics, decisions. */
+
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --line: #30363d;
+  --dim: #30363d;
+  --accent: #4493f8;
+  --accent-2: #3fb950;
+  --accent-3: #a371f7;
+  --on-accent: #ffffff;
+  --mark: rgba(68, 147, 248, 0.32);
+
+  --good: #3fb950;
+  --bad: #f85149;
+  --warn: #d29922;
+  --info: #4493f8;
+
+  /* One colour per data series (bars, dots, a legend), kept close in every style. */
+  --series-a: #f2d46b;
+  --series-b: #59b7ea;
+  --series-c: #f0883e;
+
+  --title-size: 104px;
+  --heading-size: 54px;
+  --number-size: 160px;
+  --display-weight: 700;
+  --heading-weight: 650;
+  --radius: 14px;
+  --card-border: 2px solid var(--line);
+}
+
+.bd-grid {
+  background-image:
+    linear-gradient(rgba(139, 148, 158, 0.08) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(139, 148, 158, 0.08) 2px, transparent 2px);
+  background-size: 120px 120px;
+}
+.bd-glow.a {
+  right: -380px;
+  top: -520px;
+  background: radial-gradient(circle, rgba(68, 147, 248, 0.16), rgba(68, 147, 248, 0) 65%);
+}

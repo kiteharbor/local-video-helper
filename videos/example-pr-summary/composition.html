@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <!-- The build copies these into assets/ and picks style.css from the chosen style. -->
+    <link rel="stylesheet" href="assets/theme.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+    <script src="assets/gsap.min.js"></script>
+    <script src="assets/motion.js"></script>
+    <link rel="stylesheet" href="assets/blocks.css" />
+    <script src="assets/blocks.js"></script>
+    <style>
+      /* A: title, anchored to the upper left third */
+      #sA .center {
+        position: absolute;
+        left: var(--safe-x);
+        top: 280px;
+        width: 1500px;
+      }
+      #sA .title {
+        margin-top: 28px;
+      }
+      #aSub {
+        margin-top: 24px;
+        color: var(--muted);
+      }
+      #aRule {
+        width: 220px;
+        margin-top: 56px;
+      }
+
+      /* B: one sentence */
+      #sB .center {
+        position: absolute;
+        left: var(--safe-x);
+        top: 330px;
+        width: 1500px;
+      }
+      #bLine {
+        font-size: 84px;
+        font-weight: var(--display-weight);
+        letter-spacing: -0.03em;
+        line-height: 1.12;
+      }
+
+      /* C: the parts in a row, an arrow between each two */
+      #cFlow {
+        position: absolute;
+        left: var(--safe-x);
+        right: var(--safe-x);
+        top: 360px;
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+      }
+      .part {
+        flex: 1 1 0;
+        padding: 36px 32px;
+      }
+      .part .name {
+        font-size: 40px;
+        font-weight: 700;
+        line-height: 1.15;
+      }
+      .part .note {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 28px;
+        line-height: 1.35;
+      }
+      .arrow {
+        flex: none;
+        align-self: center;
+        width: 72px;
+        color: var(--accent);
+        font-size: 52px;
+        font-weight: 800;
+        text-align: center;
+      }
+      #cNote {
+        position: absolute;
+        left: var(--safe-x);
+        top: 700px;
+        width: 1500px;
+        color: var(--muted);
+      }
+
+      /* D, E, G, H: a block under the heading */
+      .block {
+        position: absolute;
+        left: var(--safe-x);
+        right: var(--safe-x);
+        top: 240px;
+        height: 660px;
+      }
+
+      /* F: three numbered steps */
+      #fSteps {
+        position: absolute;
+        left: var(--safe-x);
+        top: 260px;
+        width: 1400px;
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+      }
+      .step {
+        display: flex;
+        gap: 32px;
+        align-items: center;
+        padding: 30px 40px;
+        font-size: 40px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .step .n,
+      .check .tick {
+        flex: none;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 36px;
+        font-weight: 800;
+        line-height: 72px;
+        text-align: center;
+      }
+
+      /* I: what to check, and the source */
+      #iChecks {
+        position: absolute;
+        left: var(--safe-x);
+        top: 300px;
+        width: 1400px;
+        display: flex;
+        flex-direction: column;
+        gap: 36px;
+      }
+      .check {
+        display: flex;
+        gap: 32px;
+        align-items: center;
+        font-size: 44px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__TOTAL__" data-width="1920" data-height="1080">
+      <div id="sA" class="clip" data-start="__A_START__" data-duration="__A_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="center">
+            <div class="kicker" id="aKicker"></div>
+            <div class="title" id="aTitle"></div>
+            <div class="body" id="aSub"></div>
+            <div class="rule" id="aRule"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sB" class="clip" data-start="__B_START__" data-duration="__B_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="center"><div id="bLine"></div></div>
+        </div>
+      </div>
+
+      <div id="sC" class="clip" data-start="__C_START__" data-duration="__C_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="heading" id="cHeading">How it works</div>
+          <div id="cFlow"></div>
+          <div class="body" id="cNote">One set of questions a day, picked once and kept for every player.</div>
+        </div>
+      </div>
+
+      <div id="sD" class="clip" data-start="__D_START__" data-duration="__D_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="heading" id="dHeading">One new endpoint</div>
+          <div class="block" id="dCall"></div>
+        </div>
+      </div>
+
+      <div id="sE" class="clip" data-start="__E_START__" data-duration="__E_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="heading" id="eHeading">Before you test</div>
+          <div class="block" id="eTable"></div>
+        </div>
+      </div>
+
+      <div id="sF" class="clip" data-start="__F_START__" data-duration="__F_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="heading" id="fHeading">How to test it</div>
+          <div id="fSteps"></div>
+        </div>
+      </div>
+
+      <div id="sG" class="clip" data-start="__G_START__" data-duration="__G_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="heading" id="gHeading">What the log shows</div>
+          <div class="block" id="gLog"></div>
+        </div>
+      </div>
+
+      <div id="sH" class="clip" data-start="__H_START__" data-duration="__H_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="heading" id="hHeading">Edge cases</div>
+          <div class="block" id="hTable"></div>
+        </div>
+      </div>
+
+      <div id="sI" class="clip" data-start="__I_START__" data-duration="__I_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="heading" id="iHeading">Please check three things</div>
+          <div id="iChecks"></div>
+          <div class="source" id="iSource"></div>
+        </div>
+      </div>
+<!--NARRATION_AUDIO-->
+    </div>
+
+    <script>
+      // Injected by the build: the facts from data.json, and when each narration line starts.
+      const DATA = __DATA__;
+      const T = __TIMING__;
+      const at = (id) => T.line[id].start;
+      const dur = (id) => T.line[id].dur;
+      const M = Motion;
+      const $ = (id) => document.getElementById(id);
+      const make = (parent, className, html) => {
+        const el = document.createElement("div");
+        el.className = className;
+        el.innerHTML = html;
+        $(parent).appendChild(el);
+        return el;
+      };
+
+      $("aKicker").textContent = DATA.kicker;
+      $("aTitle").textContent = DATA.title;
+      $("aSub").textContent = DATA.subtitle;
+      $("bLine").innerHTML = M.md(DATA.idea);
+
+      // C: a card per part, an arrow before each card but the first
+      const parts = [];
+      const arrows = [];
+      DATA.flow.forEach((p, i) => {
+        if (i > 0) arrows.push(make("cFlow", "arrow", "→"));
+        const card = make("cFlow", "card part", `<div class="name"></div><div class="note"></div>`);
+        card.querySelector(".name").textContent = p.name;
+        card.querySelector(".note").textContent = p.note;
+        parts.push(card);
+      });
+
+      const steps = DATA.steps.map((s, i) => make("fSteps", "card step", `<div class="n">${i + 1}</div><div>${M.md(s)}</div>`));
+      const checks = DATA.checks.map((s) => make("iChecks", "check", `<div class="tick">✓</div><div></div>`));
+      checks.forEach((el, i) => (el.lastElementChild.textContent = DATA.checks[i]));
+      $("iSource").textContent = DATA.source;
+
+      // One paused timeline. The renderer seeks it frame by frame, so animate only through it.
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      M.backdrop(tl, T);
+      M.flow(tl, T);
+
+      // A: kicker, the title as the voice names it, the subtitle, the rule
+      M.enter(tl, "#aKicker", Math.max(0.1, at("A1") - 0.25), { from: "left" });
+      M.revealWords(tl, "#aTitle", at("A1") + dur("A1") * 0.3);
+      M.enter(tl, "#aSub", at("A1") + dur("A1") * 0.7, { from: "none" });
+      M.rule(tl, "#aRule", at("A1") + dur("A1") * 0.8);
+
+      // B: the idea, its two key words marked as the voice says them
+      M.revealWords(tl, "#bLine", at("B1"));
+      M.mark(tl, "#bLine", at("B1") + dur("B1") * 0.5);
+
+      // C: the app and the API on the first line, the service on the second, the table on the third
+      M.enter(tl, "#cHeading", Math.max(T.scene.C.start + 0.2, at("C1") - 0.2), { from: "none" });
+      const partAt = [at("C1"), at("C1") + dur("C1") * 0.5, at("C2"), at("C3")];
+      parts.forEach((card, i) => {
+        if (i > 0) M.enter(tl, arrows[i - 1], partAt[i] - 0.15, { from: "left" });
+        M.enter(tl, card, partAt[i], { from: i === 0 ? "up" : "right" });
+      });
+      M.enter(tl, "#cNote", at("C2") + dur("C2") * 0.6, { from: "none" });
+
+      // D: the request on the first line, the response on the second
+      M.enter(tl, "#dHeading", at("D1") - 0.2, { from: "none" });
+      Blocks.http(tl, "#dCall", DATA.call, { at: at("D1") + 0.2, response: at("D2"), note: at("D2") + dur("D2") * 0.6 });
+
+      // E: a row as the voice names it
+      M.enter(tl, "#eHeading", at("E1") - 0.2, { from: "none" });
+      Blocks.table(tl, "#eTable", DATA.setup, { at: at("E1"), rows: [at("E1"), at("E2"), at("E2") + dur("E2") * 0.75, at("E3")] });
+
+      // F: one step a line
+      M.enter(tl, "#fHeading", at("F1") - 0.2, { from: "none" });
+      ["F1", "F2", "F3"].forEach((id, i) => {
+        M.enter(tl, steps[i], at(id), { from: "left" });
+        M.mark(tl, steps[i], at(id) + dur(id) * 0.6);
+      });
+
+      // G: the log types in, each line as the voice names it
+      M.enter(tl, "#gHeading", at("G1") - 0.2, { from: "none" });
+      Blocks.terminal(tl, "#gLog", DATA.log, { at: at("G1"), lines: [at("G2"), at("G2") + dur("G2") * 0.5, at("G3")] });
+
+      // H: the edge cases, a row as the voice names it
+      M.enter(tl, "#hHeading", at("H1") - 0.2, { from: "none" });
+      Blocks.table(tl, "#hTable", DATA.edges, { at: at("H1"), rows: [at("H1") + dur("H1") * 0.3, at("H2"), at("H2") + dur("H2") * 0.45, at("H3")] });
+
+      // I: the three checks as the voice lists them, then the source
+      M.enter(tl, "#iHeading", at("I1"), { from: "none" });
+      checks.forEach((el, i) => M.enter(tl, el, at("I2") + dur("I2") * (i / checks.length), { from: "left" }));
+      M.enter(tl, "#iSource", at("I2") + 0.8, { from: "none" });
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,133 @@
+// Voices: the ready list, the spec strings people and data.json use, and which voice a build gets.
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { CLI, ROOT, chatterboxPython, repoPath } from "./env.ts";
+import type { Config, VideoData, Voice } from "./types.ts";
+
+/** A ready voice we offer by name. */
+export interface ReadyVoice {
+  id: string;
+  name: string;
+  accent: string;
+  gender: string;
+  note?: string;
+}
+
+/** What this person chose on this computer (.local/preferences.json). */
+export interface Prefs {
+  voice?: string;
+  style?: string;
+  /** The language of the tool's pages, picked on their switch (ui-text.ts). */
+  uiLang?: string;
+}
+
+/**
+ * The ready voices we offer first. All are Kokoro voices; the order follows the quality grades
+ * the Kokoro authors publish. Any other Kokoro voice id works too (kokoro:af_sky).
+ */
+export const READY_VOICES: ReadyVoice[] = [
+  { id: "af_heart", name: "Heart", accent: "American", gender: "female", note: "rated best by the Kokoro authors" },
+  { id: "af_bella", name: "Bella", accent: "American", gender: "female", note: "rated second best" },
+  { id: "bf_emma", name: "Emma", accent: "British", gender: "female" },
+  { id: "am_michael", name: "Michael", accent: "American", gender: "male" },
+  { id: "am_fenrir", name: "Fenrir", accent: "American", gender: "male" },
+  { id: "bm_george", name: "George", accent: "British", gender: "male" },
+];
+
+export const VOICES_DIR = join(ROOT, "voices");
+const PREFS_FILE = join(ROOT, ".local", "preferences.json");
+
+/**
+ * Turns a voice spec into settings. Specs:
+ *   kokoro:af_heart (or just af_heart)   a ready voice
+ *   clone:<name>                         Chatterbox speaking like voices/<name>.wav
+ *   recorded                             the user's own recordings of each line
+ *   silent                               no voice
+ *   chatterbox, chatterbox:turbo         Chatterbox's built-in voice
+ * An object with an "engine" field passes through unchanged.
+ */
+export function parseVoice(spec: unknown): Voice {
+  if (spec && typeof spec === "object") {
+    if (!("engine" in spec) || !spec.engine) throw new Error(`A voice object needs an "engine": ${JSON.stringify(spec)}`);
+    return spec as Voice;
+  }
+  const s = String(spec ?? "").trim();
+  if (s === "silent" || s === "none") return { engine: "silent" };
+  if (s === "recorded") return { engine: "recorded" };
+  // Kokoro voice ids: a language letter, f or m, then a name (af_heart, bm_george).
+  const kokoroId = /^[a-z][fm]_[a-z]+$/;
+  if (kokoroId.test(s)) return { engine: "kokoro", name: s };
+  const [kind, value] = s.split(":");
+  if (kind === "kokoro" && kokoroId.test(value ?? "")) return { engine: "kokoro", name: value };
+  if (kind === "clone" && /^[a-z0-9-]+$/.test(value ?? "")) {
+    return { engine: "chatterbox", model: "standard", reference: `voices/${value}.wav`, clone: value };
+  }
+  if (kind === "chatterbox") return { engine: "chatterbox", model: value === "turbo" ? "turbo" : "standard" };
+  throw new Error(`Unknown voice "${s}". Use kokoro:<voice>, clone:<name>, recorded or silent.`);
+}
+
+/** The short spec for a voice, for messages and file names: kokoro:af_heart, clone:anna, recorded. */
+export function voiceLabel(voice: Voice): string {
+  if (voice.engine === "kokoro") return `kokoro:${voice.name}`;
+  if (voice.engine === "chatterbox") return voice.clone ? `clone:${voice.clone}` : `chatterbox:${voice.model ?? "standard"}`;
+  return voice.engine;
+}
+
+/** Cloned voices on this machine: voices/<name>.wav made by voice-add or record --sample. */
+export function clonedVoices(): string[] {
+  if (!existsSync(VOICES_DIR)) return [];
+  return readdirSync(VOICES_DIR)
+    .filter((f) => f.endsWith(".wav"))
+    .map((f) => f.slice(0, -4))
+    .filter((n) => /^[a-z0-9-]+$/.test(n))
+    .sort();
+}
+
+export function readPrefs(): Prefs {
+  try {
+    return JSON.parse(readFileSync(PREFS_FILE, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+export function writePrefs(prefs: Prefs): void {
+  mkdirSync(join(ROOT, ".local"), { recursive: true });
+  writeFileSync(PREFS_FILE, JSON.stringify(prefs, null, 2));
+}
+
+/** Why a voice cannot be used on this machine, or null when it can. */
+export function voiceProblem(voice: Voice): string | null {
+  if (voice.engine === "chatterbox" && !chatterboxPython()) {
+    return `the voice-clone engine is not installed (${CLI} doctor --fix --clone)`;
+  }
+  if (voice.reference && !existsSync(repoPath(voice.reference))) {
+    return `${voice.reference} is not on this machine (cloned voices are never committed)`;
+  }
+  return null;
+}
+
+/**
+ * The voice for a build. Later layers win: the team default (config.json), this user's choice
+ * (.local/preferences.json), the video (data.json), then --voice. A voice this machine cannot
+ * use falls back to the team default, with a warning, so anyone can still build any video.
+ */
+export function resolveVoice({ config, data, flag }: { config: Config; data: VideoData | null; flag?: string }): { voice: Voice; from: string; warnings: string[] } {
+  const layers: Array<{ from: string; spec: unknown }> = [
+    { from: "team default (config.json)", spec: config.voice },
+    { from: "your choice (use-voice)", spec: readPrefs().voice },
+    { from: "this video (data.json)", spec: data?.voice },
+    { from: "--voice", spec: flag },
+  ].filter((l) => l.spec !== undefined && l.spec !== null && l.spec !== "");
+  const top = layers[layers.length - 1];
+  const voice = parseVoice(top.spec);
+  const warnings: string[] = [];
+  const problem = voiceProblem(voice);
+  if (problem) {
+    const fallback = parseVoice(config.voice);
+    warnings.push(`Voice ${voiceLabel(voice)} is not available: ${problem}. Using ${voiceLabel(fallback)} instead.`);
+    return { voice: fallback, from: "team default (fallback)", warnings };
+  }
+  return { voice, from: top.from, warnings };
+}

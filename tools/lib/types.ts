@@ -1,0 +1,105 @@
+// The shapes that pass between the parts of the tool: a video's files, its timing, a voice, and the
+// details file next to each render. Types only: nothing here runs.
+
+/** One narration line: [scene, line id, text the voice says, text to show when it differs]. */
+export type Line = [scene: string, id: string, text: string, shown?: string];
+
+/** When each scene and each narration line starts, and how long it lasts, in seconds. */
+export interface Timing {
+  scene: Record<string, { start: number; dur: number }>;
+  line: Record<string, { start: number; dur: number; scene: string }>;
+  total: number;
+}
+
+/** The pauses around the narration lines, in seconds (config.json and data.json "pauses"). */
+export interface Pauses {
+  lead: number;
+  gap: number;
+  tail: number;
+  /** A longer pause after some lines, by line id: seconds added to the gap (or the tail) after it. */
+  after?: Record<string, number>;
+}
+
+/**
+ * A voice's settings, from a spec such as kokoro:af_heart or clone:anna (voice.ts). "recorded" and
+ * "silent" need no engine; a voice object in data.json may carry the settings of its engine.
+ */
+export interface Voice {
+  engine: string;
+  /** Kokoro: the voice id, such as af_heart. */
+  name?: string;
+  speed?: number;
+  /** Chatterbox: "standard" or "turbo", a reference recording and its settings. */
+  model?: string;
+  reference?: string;
+  clone?: string;
+  exaggeration?: number;
+  cfg_weight?: number;
+  temperature?: number;
+}
+
+/** A recording cut to the narration (data.json "footage"). */
+export interface FootageSpec {
+  src: string;
+  how?: string;
+  sound?: boolean;
+  width?: number;
+  cuts: Array<{ line: string; from: number; to: number }>;
+}
+
+/** The team's defaults in config.json. */
+export interface Config {
+  voice: string;
+  style?: string;
+  finish?: string;
+  format?: string;
+  pauses: Pauses;
+  pronounce?: Record<string, string>;
+}
+
+/** A video's data.json: its facts for the scenes, and the settings it chose. */
+export interface VideoData {
+  voice?: string | Voice;
+  style?: string;
+  finish?: string;
+  format?: string;
+  pauses?: Partial<Pauses>;
+  pronounce?: Record<string, string>;
+  subtitles?: boolean;
+  /** Words the vertical subtitles colour as key words ("fog", "C++"). */
+  highlight?: string[];
+  recipe?: string;
+  footage?: Record<string, FootageSpec>;
+  [fact: string]: unknown;
+}
+
+/** The details file next to each rendered MP4. */
+export interface RenderMeta {
+  video: string;
+  title: string;
+  style: string;
+  voice: string;
+  finish: string;
+  /** landscape or vertical; a version rendered before 0.11.0 has none, and is landscape. */
+  format?: string;
+  subtitles: boolean;
+  draft: boolean;
+  seconds: number;
+  sizeMB: number;
+  renderedAt: string;
+  build: string;
+}
+
+/** What an optional command gets of a video: tools/video.ts reads the rest. */
+export interface VideoRef {
+  name: string;
+  dir: string;
+  title: string;
+  lines: Line[];
+}
+
+/** A command that a copy of the tool may leave out (tools/video.ts, OPTIONAL): its help lines and what it does. */
+export interface OptionalCommand {
+  help: string;
+  command: (loadVideo: () => Promise<VideoRef>) => Promise<number>;
+}

@@ -1,0 +1,486 @@
+/* Blocks (shared/blocks.js): a table, a terminal or log window, and an HTTP call. The build copies
+   this file to assets/blocks.css. Every colour comes from the style, so a block looks right in
+   each one; a style without --info uses its accent. */
+
+.blk {
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", ui-monospace, monospace;
+}
+.blk .tone-good,
+.blk .tone-ok {
+  --tc: var(--good);
+}
+.blk .tone-bad,
+.blk .tone-error {
+  --tc: var(--bad);
+}
+.blk .tone-warn {
+  --tc: var(--warn);
+}
+.blk .tone-info {
+  --tc: var(--info, var(--accent));
+}
+/* A command is neutral: the accent is too light for text in the light styles. */
+.blk .tone-cmd {
+  --tc: var(--text);
+}
+.blk .tone-muted {
+  --tc: var(--muted);
+}
+.blk code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  padding: 0.04em 0.28em;
+  border-radius: 0.22em;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+/* Table: labels over a rule, one card per row. */
+.blk-table {
+  font-size: var(--fs);
+}
+.blk-grid {
+  display: grid;
+  column-gap: var(--fs);
+  row-gap: calc(var(--fs) * 0.3);
+}
+.blk-head,
+.blk-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.blk-head {
+  position: relative;
+  padding: 0 calc(var(--fs) * 0.9) 14px;
+  border-inline: 2px solid transparent;
+  margin-bottom: 6px;
+}
+.blk-th {
+  font-size: max(24px, calc(var(--fs) * 0.62));
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  line-height: 1.25;
+}
+/* A code name as a label keeps its case. */
+.blk-th code {
+  padding: 0;
+  font-size: 1.05em;
+  letter-spacing: 0;
+  text-transform: none;
+  background: none;
+}
+.blk-grid.toned .blk-th0 {
+  padding-left: calc(var(--fs) * 1.9);
+}
+.blk-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2) 40%, var(--line) 75%);
+  transform-origin: left center;
+}
+.blk-row {
+  position: relative;
+  padding: calc(var(--fs) * 0.5) calc(var(--fs) * 0.9);
+}
+.blk-row[class*="tone-"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 12%, var(--surface)), var(--surface) 45%);
+}
+/* The glow of the row the voice talks about. */
+.blk-glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 3px solid var(--tc, var(--accent));
+  background: color-mix(in srgb, var(--tc, var(--accent)) 9%, transparent);
+  box-shadow: 0 0 36px color-mix(in srgb, var(--tc, var(--accent)) 30%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.blk-td {
+  position: relative;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+/* Long code may break anywhere, so it does not make its column wide. */
+.blk-td code {
+  overflow-wrap: anywhere;
+}
+.blk-td0 {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--fs) * 0.5);
+  font-weight: 650;
+}
+.blk-icon {
+  flex: none;
+  width: 1.38em;
+  height: 1.38em;
+  border-radius: 0.38em;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--tc) 15%, transparent);
+  border: 2px solid color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.blk-row:not([class*="tone-"]) .blk-icon {
+  background: none;
+  border-color: transparent;
+}
+.blk-icon svg {
+  width: 74%;
+  height: 74%;
+  overflow: visible;
+}
+.blk-icon path {
+  fill: none;
+  stroke: var(--tc);
+  stroke-width: 4.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1.2;
+}
+.blk-icon circle {
+  fill: var(--tc);
+}
+
+/* Terminal: a window with a title bar, the lines, and notes beside it. */
+.blk-terminal {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+}
+.blk-terminal .blk-win {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 75%, var(--bg));
+}
+.blk-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 26px;
+  border-bottom: 2px solid var(--line);
+}
+.blk-bar > i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+.blk-bar > i:nth-child(2) {
+  background: var(--warn);
+}
+.blk-bar > i:nth-child(3) {
+  background: var(--good);
+}
+.blk-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: calc(100% - 240px);
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.blk-term-body {
+  position: relative;
+  padding: 18px 0 22px;
+  font-family: var(--mono);
+  line-height: 1.45;
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0, "liga" 0;
+}
+.blk-line {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7em;
+  padding: 0.14em 30px 0.14em 26px;
+}
+/* The band behind the line the voice talks about. It comes first in the line, and the tag and the
+   text are positioned, so they paint over it. */
+.blk-band {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  border-left: 6px solid var(--tc);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 22%, transparent), color-mix(in srgb, var(--tc) 4%, transparent) 80%);
+}
+.blk-tag {
+  position: relative;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-top: 0.175em;
+  border-radius: 0.3em;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--tc) 16%, transparent);
+  border: 2px solid color-mix(in srgb, var(--tc) 55%, transparent);
+}
+.blk-tag svg {
+  width: 74%;
+  height: 74%;
+  fill: none;
+  stroke: var(--tc);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Typing: the timeline moves --n from 0 to the number of characters. Character --i shows once
+   --n passes it, and the caret sits after the newest one while --caret is 1. */
+/* A long line wraps at the last column that fits, as in a terminal. */
+.blk-type {
+  --n: 0;
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.blk-type i {
+  position: relative;
+  font-style: normal;
+  opacity: clamp(0, (var(--n) - var(--i)) * 1000, 1);
+}
+.blk-type i::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 0.1em;
+  bottom: 0.06em;
+  width: 0.55em;
+  margin-left: 1px;
+  border-radius: 2px;
+  background: var(--text);
+  opacity: calc(var(--caret, 0) * clamp(0, (var(--i) + 1 - var(--n)) * 1000 + 1, 1));
+}
+.blk-type .t-ts,
+.blk-type .t-key {
+  color: var(--muted);
+}
+.blk-type .t-lv,
+.blk-type .t-pr {
+  color: var(--tc);
+  font-weight: 700;
+}
+.blk-type .t-ex {
+  color: var(--bad);
+  font-weight: 600;
+}
+.blk-type .t-kw {
+  color: var(--info, var(--accent));
+}
+.blk-type .t-str {
+  color: var(--good);
+}
+.blk-type .t-id {
+  color: var(--warn);
+}
+.blk-type .t-cmd {
+  font-weight: 700;
+}
+.blk-notes {
+  position: relative;
+  flex: 0 0 440px;
+  align-self: stretch;
+}
+.blk-note {
+  padding: 24px 30px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.32;
+  border-left: 6px solid var(--tc);
+}
+/* blocks.js sets top to the middle of the note's line. */
+.blk-terminal .blk-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  opacity: 0;
+}
+/* A dot on the window's edge and a line to the note. */
+.blk-terminal .blk-note::before {
+  content: "";
+  position: absolute;
+  left: -46px;
+  top: calc(50% - 6px);
+  width: 40px;
+  height: 12px;
+  background:
+    radial-gradient(circle at 6px 6px, var(--tc) 0 5px, transparent 5.6px),
+    linear-gradient(var(--tc), var(--tc)) 6px 5px / 34px 2px no-repeat;
+}
+
+/* HTTP: request window, arrow, response window. */
+/* The windows start at the top; blocks.js puts the arrow at the middle of the shorter one. */
+.blk-http {
+  display: grid;
+  align-items: start;
+}
+.blk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.blk-http .blk-win {
+  position: relative;
+  overflow: hidden;
+}
+.blk-http .blk-win::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  background: var(--tc);
+}
+.blk-whead {
+  padding: 24px 36px 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.blk-reqline {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 14px 36px 26px;
+}
+.blk-method {
+  flex: none;
+  min-width: 120px;
+  padding: 2px 16px;
+  border-radius: 12px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--bg);
+  background: var(--tc);
+}
+.blk-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-ligatures: none;
+}
+/* A part of a URL moves to the next line whole. Only a part wider than the window breaks inside. */
+.blk-url .u-seg {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.blk-url .u-host {
+  color: var(--muted);
+  font-weight: 400;
+}
+.blk-sep {
+  height: 2px;
+  background: var(--line);
+}
+.blk-code {
+  padding: 18px 36px 24px;
+  font-family: var(--mono);
+  line-height: 1.45;
+  font-variant-ligatures: none;
+}
+.blk-cl {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The last line of a body that was cut to fit. */
+.blk-cl.blk-more {
+  color: var(--muted);
+  font-style: italic;
+}
+.blk .j-key {
+  color: var(--info, var(--accent));
+}
+.blk .j-str {
+  color: var(--good);
+}
+.blk .j-num {
+  color: var(--warn);
+}
+.blk .j-p {
+  color: var(--muted);
+}
+.blk .t-ph {
+  color: var(--muted);
+  font-style: italic;
+}
+.blk-status {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 36px 26px;
+}
+.blk-pill {
+  flex: none;
+  padding: 10px 28px 12px;
+  border-radius: 999px;
+  font-size: 58px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--bg);
+  background: var(--tc);
+}
+.blk-reason {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--tc);
+}
+.blk-arrow {
+  position: relative;
+  height: 44px;
+}
+.blk-arrow svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.blk-arrow-line,
+.blk-arrow-head {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.blk-arrow-line {
+  stroke-dasharray: 1 1.05;
+}
+.blk-packet {
+  fill: var(--accent-2);
+  stroke: var(--bg);
+  stroke-width: 3;
+}

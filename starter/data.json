@@ -1,0 +1,8 @@
+{
+  "kicker": "New feature",
+  "title": "What happens when a child finishes a puzzle?",
+  "fact": { "value": 3, "unit": "steps", "label": "from the last piece to a new region on the map" },
+  "steps": ["The picture comes together", "A short fact is read aloud", "The region lights up on the map"],
+  "takeaway": "Three steps, and each one is a **reward**.",
+  "source": "Example values. Replace them with the real source and its date range."
+}

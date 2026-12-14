@@ -1,0 +1,14 @@
+node_modules/
+.build/
+out/
+.local/
+.hyperframes/
+*.log
+
+# Voice samples and recorded takes are personal data: they never leave the machine.
+voices/*
+!voices/README.md
+videos/*/recordings/
+
+# Footage is a recording that a command makes again (see the video's brief.md), and it is large.
+videos/*/footage/

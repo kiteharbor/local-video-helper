@@ -1,0 +1,94 @@
+/* Style "lively": bold and energetic. Big kinetic type and zoom transitions. For onboarding,
+   announcements and keeping attention. Kite Harbor's copy: a night sea in
+   the colours of the studio's games behind it (Motion.backdrop "harbor": a lantern glow, fog
+   bands, rising wisps, wave lines), not the red glows and rings of the tool it was copied from. */
+
+:root {
+  --bg: #0b1b33;
+  --surface: #12263f;
+  --text: #fbf8ff;
+  --muted: #a9c3d6;
+  --line: #2a4a66;
+  --dim: #2a4a66;
+  --accent: #ff9f43;
+  --accent-2: #ffc53d;
+  --accent-3: #2dd4bf;
+  --on-accent: #0b1b33;
+  --mark: #ff9f43;
+
+  --good: #34d399;
+  --bad: #ff6b6b;
+  --warn: #ffc53d;
+  --info: #6cb6ff;
+
+  --series-a: #ffc53d;
+  --series-b: #5ab0ff;
+  --series-c: #ff8a3d;
+
+  --title-size: 128px;
+  --heading-size: 58px;
+  --number-size: 200px;
+  --display-weight: 850;
+  --heading-weight: 800;
+  --radius: 24px;
+  --card-border: 3px solid var(--line);
+  --kicker-color: var(--accent-2);
+  --kicker-transform: uppercase;
+  --kicker-tracking: 0.16em;
+  --mark-top: 0.08em;
+}
+
+/* On this style the marker is a solid block; Motion.mark() flips the word to dark text with it. */
+.mark-bg {
+  left: -0.14em;
+  right: -0.14em;
+}
+
+.bd-harbor {
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #07101f 0%, #0b1b33 38%, #0c2a38 72%, #0a2f36 100%);
+}
+.bd-harbor > * {
+  position: absolute;
+  pointer-events: none;
+}
+.bd-harbor .lantern {
+  width: 1100px;
+  height: 1100px;
+  left: -380px;
+  top: -260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 92, 0.34) 0%, rgba(255, 160, 70, 0.12) 38%, transparent 68%);
+}
+.bd-harbor .moon {
+  width: 1200px;
+  height: 1200px;
+  right: -520px;
+  bottom: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(120, 220, 230, 0.2) 0%, rgba(80, 180, 200, 0.07) 42%, transparent 70%);
+}
+.bd-harbor .fog {
+  height: 260px;
+  border-radius: 50%;
+  filter: blur(38px);
+  background: radial-gradient(ellipse at center, rgba(205, 228, 238, 0.16) 0%, rgba(205, 228, 238, 0.06) 50%, transparent 75%);
+}
+.bd-harbor .wisp {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #bff4ff;
+  box-shadow: 0 0 18px 6px rgba(120, 230, 255, 0.55);
+}
+.bd-harbor .sea {
+  left: -200px;
+  width: 1480px;
+  height: 220px;
+  bottom: 0;
+}
+.bd-progress {
+  height: 8px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}

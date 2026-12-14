@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # By hand, for the first run once a copy turns public.
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Types, tests and the example videos
+    # The public copy runs this on GitHub's free minutes. A private copy runs the same commands on
+    # its own computer before a push, so its minutes are not spent here.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-fund --no-audit
+
+      - name: Type check
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: No long dashes
+        run: |
+          if git grep -n -I -e $'—' -e $'–' -- . ':!package-lock.json'; then
+            echo "::error::Use a comma, a colon, brackets or two sentences instead of a long dash."
+            exit 1
+          fi
+
+      # The examples are built without a voice (line lengths come from the text), then HyperFrames
+      # checks them: lint, runtime, layout, motion and contrast, in the runner's Chrome. The tool
+      # runs HyperFrames with its telemetry off.
+      - name: Check the example videos
+        run: |
+          for video in example-pr-summary example-git-tip; do
+            sh video check "$video" --voice silent
+          done

@@ -1,0 +1,7 @@
+{
+  "chat.useAgentsMdFile": true,
+  "chat.tools.terminal.autoApprove": {
+    "/^(\\./video|\\.\\\\video(\\.cmd)?|video(\\.cmd)?|sh video) (status|styles|voices|list|gallery|new|build|check|snap|render|export|record|use-voice|use-style|voice-add)( |$)/": true,
+    "/^(\\./video|\\.\\\\video(\\.cmd)?|video(\\.cmd)?|sh video) doctor( --json)?$/": true
+  }
+}
