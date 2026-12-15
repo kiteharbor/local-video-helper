@@ -8,11 +8,12 @@ scenes, and opens a page where you watch the result. Everything runs on your own
 ![Frames of the two example videos: a pull request summary for testers and a vertical tip](docs/images/examples.jpg)
 
 - **Local.** Video, voice and rendering run on your computer. No cloud service, no account, no
-  upload, and HyperFrames telemetry is off.
+  upload, and HyperFrames telemetry is off. A cloud voice is there only if you choose it.
 - **Nothing to install first.** You need only the editor. The tool fetches what it needs into
   this folder, with no admin rights.
-- **Your choice of voice.** Six ready voices, your own voice cloned from a 20-second recording,
-  your real voice read line by line on a recording page, or no voice.
+- **Your choice of voice.** Your real voice, read line by line on a recording page. Or a voice
+  model on your own computer: six ready voices, or your own voice cloned from a 20-second
+  recording. Or an ElevenLabs voice with your own API key. Or no voice.
 - **Styles.** Modern (light and clean), Business (calm, dark) and Lively (bold). One video renders
   in any style, and you can compare a few drafts side by side.
 - **Subtitles.** Every render writes the narration as a subtitles file next to the MP4, so the
@@ -90,6 +91,7 @@ of `./video`):
 ./video doctor --fix           # fetch what is missing (--clone adds voice cloning)
 ./video voices --audition      # out/voice-audition.mp3: six voices, one sentence each
 ./video voices --say "The GDScript code runs."   # out/voice-test.mp3: test how a word sounds
+./video voices --say "Hello." --voice elevenlabs:<voice id>   # a cloud voice, key in ELEVENLABS_API_KEY
 ./video styles                 # modern, business, lively
 ./video new my-topic           # start videos/my-topic/ from the starter
 ./video record my-topic        # read the narration yourself on a local page

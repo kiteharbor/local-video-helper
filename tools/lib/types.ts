@@ -14,10 +14,15 @@ export interface Timing {
 /** The pauses around the narration lines, in seconds (config.json and data.json "pauses"). */
 export interface Pauses {
   lead: number;
+  /** Seconds added before the first line only, such as for a cover the video opens on. */
+  start?: number;
   gap: number;
   tail: number;
   /** A longer pause after some lines, by line id: seconds added to the gap (or the tail) after it. */
   after?: Record<string, number>;
+  /** A pause before some lines, by line id, inside the line's scene: the scene starts, and its
+   * pictures play for this many seconds before the voice. */
+  before?: Record<string, number>;
 }
 
 /**
@@ -36,6 +41,11 @@ export interface Voice {
   exaggeration?: number;
   cfg_weight?: number;
   temperature?: number;
+  /** ElevenLabs (a cloud voice): the voice id, and the voice settings it takes; model is model_id. */
+  voice_id?: string;
+  stability?: number;
+  similarity_boost?: number;
+  style?: number;
 }
 
 /** A recording cut to the narration (data.json "footage"). */

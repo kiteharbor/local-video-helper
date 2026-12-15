@@ -131,6 +131,9 @@ material for this topic, say what you see and ask, by name. For example:
 >    Sounds the most natural.
 > 4. No voice, on-screen text only.
 >
+> *(If the user names ElevenLabs or another cloud voice: it works with their own ElevenLabs key,
+> section 3.)*
+>
 > **4. Style:** 1. Modern (default, light and clean) · 2. Business (calm, dark) · 3. Lively
 > (bold, for announcements and attention)
 >
@@ -192,6 +195,17 @@ in its `data.json`.
 (`/record/<video>/`), the user reads each line, and the command ends when they click Done. The two
 pages link to each other: "Record the voice" on the video, "Video page" on the recording page. Set `"voice": "recorded"` in `data.json`. Drafts work before every line is recorded
 (missing lines use the default voice); a final render needs every line.
+
+**Cloud voice (ElevenLabs).** Only when the user names ElevenLabs, or asks for a cloud voice and
+agrees that the narration's text goes to ElevenLabs. It needs their own account and API key, in the
+`ELEVENLABS_API_KEY` environment variable of their computer (on Windows, `setx ELEVENLABS_API_KEY
+<key>` in a terminal, then restart the editor). Never ask for the key in the chat and never write
+it into a file. The voice is named by its voice id from their ElevenLabs voice library: `"voice":
+"elevenlabs:<voice id>"`, or an object for its settings: `{"engine": "elevenlabs", "voice_id":
+"<id>", "model": "eleven_multilingual_v2", "speed": 1.05, "stability": 0.5, "similarity_boost":
+0.75}`. Test one sentence first with `./video voices --say "..." --voice elevenlabs:<id>`: each
+line costs their ElevenLabs credits, and only changed lines are spoken again. Without the key a
+build falls back to the team's voice and says why.
 
 **No voice.** Set `"voice": "silent"`. Line lengths are estimated from the text.
 
@@ -288,7 +302,7 @@ user's language ("Показати в теці", "Інтерактивна ст�
 | --- | --- |
 | The motion is not smooth, a transition jumps | The rich file: 60 fps and more motion (`--finish rich`). The file is bigger and the render takes about twice as long. |
 | The voice sounds robotic or flat | Another ready voice (`voices --audition` first), the user's own voice read on the recording page, or a clone of it. |
-| It is too fast | Longer pauses between lines (`pauses` in `data.json`: `gap` between lines, `lead` before the first, `tail` after the last, `after` for a longer pause after one line: `{"C1": 0.8}`), or shorter lines. |
+| It is too fast | Longer pauses between lines (`pauses` in `data.json`: `gap` between lines, `lead` before the first, `tail` after the last, `after` for a longer pause after one line: `{"C1": 0.8}`, `before` for pictures with no voice at the start of a line's scene: `{"I1": 5}`), or shorter lines. |
 | It is too slow or too long | Merge or cut narration lines, or fewer scenes. |
 | It looks plain | The Lively style, or the rich file. Drafts in two styles show the difference. |
 | People watch it with the sound off | Subtitles drawn on the video (`--subtitles`). Without them, the CC button of a player shows the subtitles file. |
@@ -460,7 +474,7 @@ model (the **Video Editor** agent). New scenes, or a new layout or motion in
 - **Local only.** Run HyperFrames only through `./video`, which turns telemetry off. Do not run
   `hyperframes publish`, `cloud`, `lambda`, `cloudrun`, `auth`, `skills` or `upgrade`, and do not
   pass `--describe` to `snapshot`. Do not install HyperFrames skills: they send work to cloud
-  services. Do not use a cloud voice unless the user asks for one by name.
+  services. Do not use a cloud voice (ElevenLabs, section 3) unless the user asks for one by name.
 - **No personal or secret data in a video.** No customer names, emails, IDs, card numbers, account
   numbers, tokens, passwords or internal hostnames, on screen or in the narration. Screenshots come
   from test environments with test accounts only. Use aggregates. Assume every video is shared

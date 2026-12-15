@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CLI, ROOT, chatterboxPython, repoPath } from "./env.ts";
+import { KEY_VARIABLE, isVoiceId } from "./elevenlabs.ts";
 import type { Config, VideoData, Voice } from "./types.ts";
 
 /** A ready voice we offer by name. */
@@ -45,6 +46,7 @@ const PREFS_FILE = join(ROOT, ".local", "preferences.json");
  *   recorded                             the user's own recordings of each line
  *   silent                               no voice
  *   chatterbox, chatterbox:turbo         Chatterbox's built-in voice
+ *   elevenlabs:<voice id>                a cloud voice of ElevenLabs, with your own API key
  * An object with an "engine" field passes through unchanged.
  */
 export function parseVoice(spec: unknown): Voice {
@@ -64,13 +66,23 @@ export function parseVoice(spec: unknown): Voice {
     return { engine: "chatterbox", model: "standard", reference: `voices/${value}.wav`, clone: value };
   }
   if (kind === "chatterbox") return { engine: "chatterbox", model: value === "turbo" ? "turbo" : "standard" };
-  throw new Error(`Unknown voice "${s}". Use kokoro:<voice>, clone:<name>, recorded or silent.`);
+  if (kind === "elevenlabs" && isVoiceId(value ?? "")) return { engine: "elevenlabs", voice_id: value };
+  throw new Error(`Unknown voice "${s}". Use kokoro:<voice>, clone:<name>, elevenlabs:<voice id>, recorded or silent.`);
+}
+
+function tryParseVoice(spec: unknown): Voice | null {
+  try {
+    return parseVoice(spec);
+  } catch {
+    return null;
+  }
 }
 
 /** The short spec for a voice, for messages and file names: kokoro:af_heart, clone:anna, recorded. */
 export function voiceLabel(voice: Voice): string {
   if (voice.engine === "kokoro") return `kokoro:${voice.name}`;
   if (voice.engine === "chatterbox") return voice.clone ? `clone:${voice.clone}` : `chatterbox:${voice.model ?? "standard"}`;
+  if (voice.engine === "elevenlabs") return `elevenlabs:${voice.voice_id}`;
   return voice.engine;
 }
 
@@ -102,6 +114,9 @@ export function voiceProblem(voice: Voice): string | null {
   if (voice.engine === "chatterbox" && !chatterboxPython()) {
     return `the voice-clone engine is not installed (${CLI} doctor --fix --clone)`;
   }
+  if (voice.engine === "elevenlabs" && !process.env[KEY_VARIABLE]) {
+    return `it is a cloud voice and needs your ElevenLabs API key in the ${KEY_VARIABLE} environment variable`;
+  }
   if (voice.reference && !existsSync(repoPath(voice.reference))) {
     return `${voice.reference} is not on this machine (cloned voices are never committed)`;
   }
@@ -121,7 +136,19 @@ export function resolveVoice({ config, data, flag }: { config: Config; data: Vid
     { from: "--voice", spec: flag },
   ].filter((l) => l.spec !== undefined && l.spec !== null && l.spec !== "");
   const top = layers[layers.length - 1];
-  const voice = parseVoice(top.spec);
+  let voice = parseVoice(top.spec);
+  // A --voice that names the voice of a layer below keeps that layer's settings (model, speed,
+  // stability): "export" names a rendered version's voice by its short label, and must build with
+  // the very voice that version was rendered with, or its timing would not fit the video.
+  if (top.from === "--voice") {
+    for (const layer of layers.slice(0, -1).reverse()) {
+      const below = tryParseVoice(layer.spec);
+      if (below && voiceLabel(below) === voiceLabel(voice)) {
+        voice = below;
+        break;
+      }
+    }
+  }
   const warnings: string[] = [];
   const problem = voiceProblem(voice);
   if (problem) {

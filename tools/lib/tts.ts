@@ -1,12 +1,14 @@
 // Text to speech. An engine turns narration lines into WAV files, one file per line.
 // Voices are chosen with specs (see voice.ts): kokoro:<voice> uses Kokoro, clone:<name> uses
-// Chatterbox with a reference recording. "recorded" and "silent" need no engine (see video.ts).
+// Chatterbox with a reference recording, elevenlabs:<id> is a cloud voice (elevenlabs.ts).
+// "recorded" and "silent" need no engine (see video.ts).
 // To add an engine, add a function to ENGINES that takes ([{ text, out, seed }], voice, workDir).
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CLI, HYPERFRAMES, ROOT, chatterboxPython, repoPath, run } from "./env.ts";
+import { CLI, HYPERFRAMES, ROOT, chatterboxPython, childEnv, repoPath, run } from "./env.ts";
+import { KEY_VARIABLE } from "./elevenlabs.ts";
 import type { Voice } from "./types.ts";
 
 /** A line to speak: the text, the WAV file it goes to, and a seed from the text's hash. */
@@ -46,6 +48,22 @@ const ENGINES: Record<string, Engine> = {
     const r = run(py, [join(ROOT, "tools", "tts", "chatterbox_batch.py"), job], { stdio: ["ignore", "inherit", "pipe"] });
     rmSync(job, { force: true });
     if (r.status !== 0) throw new Error(`Chatterbox failed:\n${r.stderr.split("\n").slice(-15).join("\n")}`);
+  },
+
+  /**
+   * ElevenLabs, a cloud voice: each line's text is sent to ElevenLabs with the user's key from
+   * the environment. Voice: { voice_id, model (model_id), stability, similarity_boost, style,
+   * speed }. The job file holds the lines and the settings, never the key.
+   */
+  elevenlabs(items, voice, workDir) {
+    if (!process.env[KEY_VARIABLE]) throw new Error(`The ElevenLabs voice needs your API key in the ${KEY_VARIABLE} environment variable.`);
+    const job = join(workDir, "elevenlabs-job.json");
+    writeFileSync(job, JSON.stringify({ voice, items }));
+    // NODE_USE_ENV_PROXY: Node's fetch then goes through HTTPS_PROXY where a network has one.
+    const env = { ...childEnv(), NODE_USE_ENV_PROXY: "1" };
+    const r = run(process.execPath, [join(ROOT, "tools", "lib", "elevenlabs.ts"), job], { env, stdio: ["ignore", "inherit", "pipe"] });
+    rmSync(job, { force: true });
+    if (r.status !== 0) throw new Error(`ElevenLabs failed:\n${r.stderr.split("\n").slice(-15).join("\n")}`);
   },
 };
 

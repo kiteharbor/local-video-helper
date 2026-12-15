@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import nodeOk from "./bootstrap/node-ok.cjs";
-import { cleanRecording, joinClips, posterFrame, wavSeconds } from "./lib/audio.ts";
+import { CLEAN, cleanRecording, joinClips, posterFrame, wavSeconds } from "./lib/audio.ts";
 import { CHATTERBOX_VENV, CLI, ENTRY, HYPERFRAMES, IS_WINDOWS, KOKORO_VENV, LOCAL, ROOT, chatterboxPython, chromePath, errorMessage, ffmpeg, ffmpegDir, hyperframes, kokoroPython, npmCli, nvidiaGpu, openInBrowser, portableNode, run, uvPath, venvPython, which } from "./lib/env.ts";
 import { exportHtml } from "./lib/export-html.ts";
 import { installFfmpeg, installUv } from "./lib/portable.ts";
@@ -131,7 +131,8 @@ ${OPTIONAL_HELP}  record <name>                Read the narration yourself, line
   gallery                      Open the video page.
   list                         List the videos.
 
-Voice specs: kokoro:<voice> (a ready voice), clone:<name>, recorded, silent.
+Voice specs: kokoro:<voice> (a ready voice), clone:<name>, recorded, silent, and
+elevenlabs:<voice id> (a cloud voice, with your key in ELEVENLABS_API_KEY).
 build, check, snap and render take --voice <spec>, --style <style> and --subtitles to try them without editing files.`;
 
 const SAMPLE_TEXT =
@@ -693,7 +694,8 @@ function recordedAudio(video: Video, config: Config, strict: boolean, dictionary
     if (take.status !== "ok") return null;
     const file = take.file as string;
     const source = statSync(file);
-    const key = textHash(`${file}|${source.size}|${source.mtimeMs}|${items[i]!.text}`);
+    // The clean-up's filters are in the key, so a change to them cleans every take again.
+    const key = textHash(`${file}|${source.size}|${source.mtimeMs}|${items[i]!.text}|${CLEAN}`);
     const out = join(audioDir, `rec-${take.id}-${key}.wav`);
     if (!existsSync(out)) cleanRecording(file, out);
     return out;
@@ -743,8 +745,9 @@ async function build({
   let t = 0;
   for (const scene of [...new Set(lines.map(([s]) => s))]) {
     const start = t;
-    t += pauses.lead;
+    t += pauses.lead + (start === 0 ? (pauses.start ?? 0) : 0);
     for (const [, id, text] of lines.filter(([s]) => s === scene)) {
+      t += pauses.before?.[id] ?? 0;
       let dur: number;
       if (voice.engine === "silent") {
         dur = Math.max(1.2, text.split(/\s+/).length / 2.5);
@@ -1019,6 +1022,7 @@ function removeOldVersions(dir: string): void {
 function voiceSlug(voice: Voice): string {
   if (voice.engine === "kokoro") return (READY_VOICES.find((v) => v.id === voice.name)?.name ?? (voice.name as string)).toLowerCase().replace(/_/g, "-");
   if (voice.engine === "chatterbox") return voice.clone ? `clone-${voice.clone}` : "chatterbox";
+  if (voice.engine === "elevenlabs") return `elevenlabs-${(voice.voice_id ?? "").toLowerCase()}`;
   return ({ recorded: "own-voice", silent: "no-voice" } as Record<string, string>)[voice.engine] ?? voice.engine;
 }
 

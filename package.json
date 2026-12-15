@@ -1,6 +1,6 @@
 {
   "name": "video-helper",
-  "version": "0.18.0",
+  "version": "0.20.0",
   "private": true,
   "description": "Short narrated videos, made on your own machine from HTML with HyperFrames and a local voice.",
   "license": "MIT",

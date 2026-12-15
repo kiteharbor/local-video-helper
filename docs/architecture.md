@@ -47,6 +47,7 @@ maintain the tool, and for other teams that want a similar tool for their own to
 | Ready voices | Text to speech, fast, works on any computer | Kokoro-82M through `kokoro-onnx` (CPU), called by `hyperframes tts` |
 | Voice clone | Speaks in the voice of a 15-30 s sample | Chatterbox (`chatterbox-tts`, MIT) with PyTorch, on an NVIDIA GPU or Apple silicon if there is one |
 | Own voice | The user reads each line on a local page | Browser `MediaRecorder` + a small Node HTTP server, cleaned with FFmpeg |
+| Cloud voice (optional) | Speaks each line with an ElevenLabs voice, on the user's own key | `tools/lib/elevenlabs.ts`: Node's `fetch` to the text-to-speech API, `wav_24000`; the key only from `ELEVENLABS_API_KEY` |
 | Slides | Writes the PowerPoint file; reads the page in headless Chrome | [PptxGenJS](https://www.npmjs.com/package/pptxgenjs) (MIT) and `puppeteer-core` (Apache-2.0), with the renderer's Chrome |
 | Python environments | Isolated venvs, with a managed Python | `uv` |
 | CLI | All commands, the build, the servers | TypeScript with strict types, which Node.js (22.23.4, 24.22.1, 26.12.1 or newer) runs by stripping the types: no framework, no build step. `tsc` only checks (`npm run check`) |
@@ -157,13 +158,14 @@ The composition, in short:
 
    ```text
    scene.start = t
-   t += lead
+   t += lead (+ start, before the first scene only)
    for each line:  line.start = t;  t += line.duration + gap
    t += tail - gap
    scene.duration = t - scene.start
    ```
 
-   A silent video estimates each line at 2.5 words per second.
+   `start` (optional, 0 by default) holds the first line back, such as for a cover the video
+   opens on. A silent video estimates each line at 2.5 words per second.
 4. **Fill the page.** The build replaces `__<SCENE>_START__`, `__<SCENE>_DUR__`, `__TOTAL__`,
    `__DATA__` and `__TIMING__`, and puts one `<audio>` element per line (with `data-start` and
    `data-duration`) where `<!--NARRATION_AUDIO-->` is. A placeholder left without a value is an
@@ -220,7 +222,15 @@ takes its name. If a player holds the old file locked, the new one gets the time
 
 ## 9. Voices in detail
 
-- **Specs** name a voice everywhere: `kokoro:af_heart`, `clone:<name>`, `recorded`, `silent`.
+- **Specs** name a voice everywhere: `kokoro:af_heart`, `clone:<name>`, `elevenlabs:<voice id>`,
+  `recorded`, `silent`.
+- **Cloud voice** (`elevenlabs:<voice id>`, `tools/lib/elevenlabs.ts`): the one voice that leaves
+  the computer, and only when a video names it. `tts.ts` writes a job file (the lines and the
+  settings, never the key) and runs the module as a child process with `NODE_USE_ENV_PROXY=1`, so
+  Node's `fetch` goes through a network's `HTTPS_PROXY`. Each line is one request with the line's
+  seed, asking for a 24 kHz WAV, so the take sits in the same cache as a local voice's and is
+  spoken again only when its text or the settings change. Without `ELEVENLABS_API_KEY` the voice
+  is "not available" and the build falls back to the team's voice.
 - **Ready voices** run in a uv venv with `kokoro-onnx`; the model (about 340 MB) downloads once.
 - **Recording page** (`./video record <video>`): the video page's server serves it at
   `/record/<video>/`, with the list of lines, so the video page and the recording page share one
@@ -475,6 +485,9 @@ the kind of material it can give, and never reads URLs, keys or tokens.
 - Do not install the renderer's own agent skills: they push work to cloud services.
 - Voices, recordings and previews stay on the computer; both local servers listen on 127.0.0.1
   only. Voice samples and recordings are ignored by git.
+- The one exception is a cloud voice the user picks (`elevenlabs:<voice id>`): the text of each
+  narration line goes to ElevenLabs under the user's own key, which is read from the environment
+  and never written to a file, a job file or a log.
 
 ## 16. A similar tool for another team
 
