@@ -1,0 +1,410 @@
+/* Shared base for every video. The build copies it to assets/theme.css, and the chosen style
+   (shared/styles/<style>.css) to assets/style.css. This file uses only the style's variables, so
+   one composition renders in any style.
+   Frame: 1920 x 1080. Safe area: 160 px left and right, 90 px top and bottom.
+   The vertical format (html[data-format="vertical"], at the end of this file) is 1080 x 1920. */
+
+/* Inter in four parts (the build copies them): Latin, and Cyrillic for Ukrainian names and quotes.
+   The browser loads a part only when the text needs it. */
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-cyrillic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-cyrillic-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("fonts/nunito-latin.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("fonts/nunito-latin-ext.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("fonts/nunito-cyrillic.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: block;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("fonts/nunito-cyrillic-ext.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: block;
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+:root {
+  --safe-x: 160px;
+  --safe-y: 90px;
+}
+/* The rich finish: stronger grain. Compact keeps it light, because noise costs file size. */
+html[data-finish="rich"] {
+  --grain-boost: 2.75;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+#root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: Inter, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  color: var(--text);
+}
+/* Tabular figures only where numbers line up or count: in Inter they also widen the hyphen, so
+   "Ivano-Frankivsk" would read "Ivano - Frankivsk". Motion.count() sets them on what it counts. */
+.big-number,
+.chapter {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A scene fills the frame. Its content sits in .stage, which the scene transitions move. */
+.clip {
+  position: absolute;
+  inset: 0;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* Text. Nothing on screen is smaller than 24 px. */
+.kicker {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--kicker-color, var(--muted));
+  letter-spacing: var(--kicker-tracking, 0.02em);
+  text-transform: var(--kicker-transform, none);
+}
+.title {
+  font-size: var(--title-size, 104px);
+  font-weight: var(--display-weight, 700);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.heading {
+  position: absolute;
+  left: var(--safe-x);
+  top: var(--safe-y);
+  max-width: 1600px;
+  font-size: var(--heading-size, 54px);
+  font-weight: var(--heading-weight, 650);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.caption {
+  position: absolute;
+  left: var(--safe-x);
+  top: calc(var(--safe-y) + var(--heading-size, 54px) * 1.15 + 16px);
+  font-size: 32px;
+  color: var(--muted);
+}
+/* A heading with a caption: wrap both in .titlebar, so the caption follows the heading even when
+   the heading wraps to a second line. */
+.titlebar {
+  position: absolute;
+  left: var(--safe-x);
+  top: var(--safe-y);
+  max-width: 1600px;
+}
+.titlebar > .heading,
+.titlebar > .caption {
+  position: static;
+}
+.titlebar > .caption {
+  margin-top: 14px;
+}
+.body {
+  font-size: 40px;
+  line-height: 1.35;
+}
+.big-number {
+  font-size: var(--number-size, 160px);
+  font-weight: var(--display-weight, 700);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.source {
+  position: absolute;
+  left: var(--safe-x);
+  bottom: var(--safe-y);
+  font-size: 24px;
+  color: var(--muted);
+}
+
+/* Building blocks. */
+.card {
+  border: var(--card-border, 2px solid var(--line));
+  border-radius: var(--radius, 16px);
+  background: var(--surface);
+  box-shadow: var(--shadow, none);
+}
+.rule {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+}
+/* Chapter number in the lower right corner, on the logo's line: headings own the top edge. */
+.chapter {
+  position: absolute;
+  bottom: 40px;
+  right: var(--safe-x);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.chapter b {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Marker highlight behind a word: Motion.mark() adds .mark-bg and sweeps it in. */
+.mark {
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+}
+.mark-bg {
+  position: absolute;
+  left: -0.12em;
+  right: -0.12em;
+  top: var(--mark-top, 0.52em);
+  bottom: 0.02em;
+  z-index: -1;
+  border-radius: 0.12em;
+  background: var(--mark);
+  transform-origin: left center;
+}
+
+/* Word spans made by Motion.words(). The outer span clips the inner one for mask reveals. */
+.w {
+  display: inline-block;
+  vertical-align: top;
+  overflow: var(--word-overflow, visible);
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.wi {
+  display: inline-block;
+}
+
+/* Backdrop layers made by Motion.backdrop(). Each style decides which ones it shows. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop > * {
+  position: absolute;
+}
+.bd-glow {
+  width: 1100px;
+  height: 1100px;
+  border-radius: 50%;
+}
+.bd-grid {
+  inset: -80px;
+}
+.bd-grain {
+  inset: 0;
+  opacity: calc(var(--grain, 0) * var(--grain-boost, 1));
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 480px 480px;
+}
+.bd-logo {
+  left: var(--safe-x);
+  bottom: 40px;
+  width: 230px;
+  height: auto;
+}
+.bd-progress {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 6px;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+/* Colour helpers. */
+.muted { color: var(--muted); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.accent { color: var(--accent); }
+.series-a { color: var(--series-a); }
+.series-b { color: var(--series-b); }
+.series-c { color: var(--series-c); }
+
+/* With a logo in the corner (a brand style), the source line moves up to clear it. */
+.backdrop:has(.bd-logo) ~ .clip .source {
+  bottom: 120px;
+}
+
+/* Subtitles drawn on the video (shared/subtitles.js), when it asks for them: the sentence being
+   spoken, in a box above the logo and the chapter. Content stays above the lowest 240 px then. */
+.subtitles {
+  position: absolute;
+  left: var(--safe-x);
+  right: var(--safe-x);
+  bottom: 112px;
+  height: 120px;
+  z-index: 5;
+  pointer-events: none;
+}
+.subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: fit-content;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 12px 28px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0;
+}
+
+/* The vertical format: 1080 x 1920, for TikTok, Instagram Reels, YouTube Shorts and X. Their
+   buttons and captions cover the edges, most of all the bottom (the caption, the music line) and
+   the right (like, comment, share). So content keeps 80 px left, 140 px right, 220 px top, and
+   stays above the lowest 420 px; the logo, the chapter and the subtitles sit in that free band. */
+html[data-format="vertical"] {
+  --safe-x: 80px;
+  --safe-right: 140px;
+  --safe-y: 220px;
+  --safe-bottom: 420px;
+  --title-size: 92px;
+  --number-size: 200px;
+}
+html[data-format="vertical"],
+html[data-format="vertical"] body {
+  width: 1080px;
+  height: 1920px;
+}
+html[data-format="vertical"] .heading,
+html[data-format="vertical"] .titlebar {
+  max-width: calc(1080px - var(--safe-x) - var(--safe-right));
+}
+html[data-format="vertical"] .body {
+  font-size: 44px;
+}
+html[data-format="vertical"] .source {
+  bottom: var(--safe-bottom);
+  max-width: calc(1080px - var(--safe-x) - var(--safe-right));
+  font-size: 26px;
+}
+html[data-format="vertical"] .backdrop:has(.bd-logo) ~ .clip .source {
+  bottom: var(--safe-bottom);
+}
+/* The logo and the chapter go to the top edge, above the content: the bottom belongs to the app. */
+html[data-format="vertical"] .bd-logo {
+  top: 96px;
+  bottom: auto;
+  width: 200px;
+}
+html[data-format="vertical"] .chapter {
+  top: 104px;
+  bottom: auto;
+  right: var(--safe-right);
+}
+/* The lively style's third glow sits mid-frame: in a tall frame, lower and to the left. */
+html[data-format="vertical"] .bd-glow.c {
+  left: 120px;
+  top: 980px;
+}
+/* Subtitles sit on the edge of the free band, above the app's own caption: with them, content stays above the lowest 580 px. */
+html[data-format="vertical"] .subtitles {
+  left: var(--safe-x);
+  right: var(--safe-right);
+  bottom: var(--safe-bottom);
+  height: 140px;
+}
+html[data-format="vertical"] .subtitle {
+  max-width: 100%;
+  font-size: 38px;
+}
+/* Vertical subtitles (shared/subtitles.js): two or three words at a time in heavy rounded
+   capitals, white with a dark edge and no box; the word being said turns yellow, key words are
+   blue. Taken from the short videos we follow as the look. */
+/* As in the reference reels: lower in the frame but clear of the app's caption, about two thirds
+   of the way down. */
+html[data-format="vertical"] .subtitles--typed {
+  bottom: 560px;
+}
+html[data-format="vertical"] .subtitle--typed {
+  max-width: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-family: "Nunito", "Inter", sans-serif;
+  font-size: 78px;
+  font-weight: 1000;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-text-stroke: 14px #10131a;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 #10131a, 0 10px 22px rgba(0, 0, 0, 0.5);
+  transform-origin: 50% 100%;
+}
+html[data-format="vertical"] .subtitle--typed span {
+  display: inline-block;
+}
+html[data-format="vertical"] .subtitle--typed .key {
+  color: #6ad7ff;
+}

@@ -1,0 +1,1636 @@
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <!-- workbench-head -->
+    <style>
+      /* The page look is Workbench UI (recorder.ts puts it into the marked places); these are the
+         recording page's own parts, in the kit's tokens. */
+      .rec {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 1rem;
+        align-items: start;
+      }
+      .rec.single {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      @media (max-width: 899px) {
+        .rec {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .take__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+        color: var(--wb-muted);
+        font-size: 0.82rem;
+      }
+      .take__text {
+        min-height: 4.4em;
+        margin: 1.25rem 0 1.75rem;
+        font-size: 2rem;
+        line-height: 1.45;
+      }
+      @media (max-width: 600px) {
+        .take__text {
+          font-size: 1.6rem;
+        }
+      }
+      .take__controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      /* The key that does the same, inside the button, in the button's own text colour. */
+      .wb-btn kbd {
+        padding: 0 0.3rem;
+        border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+        border-bottom-width: 2px;
+        border-radius: var(--wb-radius-xs);
+        font-size: 0.72rem;
+        line-height: 1.3;
+      }
+      /* Record is the view's one filled button; while it records it turns red and says Stop. */
+      #recBtn[data-recording] {
+        --wb-btn-color: var(--wb-fail);
+        --wb-btn-text: var(--wb-on-status);
+      }
+      .timer {
+        min-width: 7ch;
+        color: var(--wb-fail);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .notice {
+        min-height: 1.5em;
+        margin-top: 1rem;
+        color: var(--wb-warn);
+      }
+      .notice[data-kind="ok"] {
+        color: var(--wb-ok);
+      }
+      .tips {
+        margin-top: 0.75rem;
+        color: var(--wb-muted);
+        font-size: 0.86rem;
+      }
+      .progress {
+        color: var(--wb-muted);
+        font-size: 0.82rem;
+        white-space: nowrap;
+      }
+      .meter {
+        width: 160px;
+        height: 8px;
+        overflow: hidden;
+        border-radius: var(--wb-radius-xs);
+        background: var(--wb-border);
+      }
+      .meter > div {
+        width: 0;
+        height: 100%;
+        background: var(--wb-ok);
+      }
+      .lines {
+        max-height: calc(100vh - 12rem);
+        margin: 0;
+        padding: 0;
+        overflow: auto;
+        list-style: none;
+      }
+      .lines li {
+        display: flex;
+        gap: 0.6rem;
+        align-items: flex-start;
+        padding: 0.5rem 0.6rem;
+        border-radius: var(--wb-radius);
+        cursor: pointer;
+      }
+      .lines li:hover {
+        background: var(--wb-panel-2);
+      }
+      .lines li[aria-current="true"] {
+        background: color-mix(in srgb, var(--wb-accent) 10%, transparent);
+        box-shadow: inset 0 0 0 1px var(--wb-accent);
+      }
+      /* The state of a line is its edge, as on a card, with the word in the reading panel. */
+      .lines .edge {
+        flex: none;
+        align-self: stretch;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--wb-border);
+      }
+      .lines .edge[data-status="ok"] {
+        background: var(--wb-ok);
+      }
+      .lines .edge[data-status="warn"] {
+        background: var(--wb-warn);
+      }
+      .lines .id {
+        min-width: 3ch;
+        padding-top: 2px;
+        color: var(--wb-muted);
+        font: 0.75rem var(--wb-font-mono);
+      }
+      .lines .t {
+        display: -webkit-box;
+        flex: 1;
+        overflow: hidden;
+        font-size: 0.9rem;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      /* The take of the line: a play button, its waveform and the time. */
+      .player {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .player__play {
+        flex: none;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border-radius: 50%;
+      }
+      .player__play svg {
+        width: 1.1rem;
+        height: 1.1rem;
+        fill: currentColor;
+        stroke: none;
+      }
+      .wave {
+        position: relative;
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        height: 64px;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+      }
+      .wave svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .wave .rest {
+        fill: color-mix(in srgb, var(--wb-muted) 45%, transparent);
+      }
+      .wave .played {
+        fill: var(--wb-accent);
+      }
+      .wave__head {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        margin-left: -1px;
+        background: var(--wb-accent);
+        pointer-events: none;
+      }
+      .wave__empty {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        padding: 0 1rem;
+        border: 1px dashed var(--wb-border);
+        border-radius: var(--wb-radius);
+        color: var(--wb-muted);
+        font-size: 0.86rem;
+        cursor: default;
+      }
+      .player__time {
+        flex: none;
+        min-width: 9ch;
+        color: var(--wb-muted);
+        font-size: 0.82rem;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .take-notes {
+        margin: -0.5rem 0 1rem;
+        padding: 0;
+        list-style: none;
+        color: var(--wb-ok);
+        font-size: 0.86rem;
+      }
+      .take-notes li[data-kind="warn"] {
+        color: var(--wb-warn);
+      }
+      /* On camera: the line sits at the top, closest to the webcam, big enough to read from a
+         step back; the camera view under it shows what the take sees. */
+      .rec.cam .take__text {
+        min-height: 0;
+        margin: 0.5rem 0 1rem;
+        font-size: 2.3rem;
+        line-height: 1.3;
+        text-align: center;
+      }
+      @media (max-width: 600px) {
+        .rec.cam .take__text {
+          font-size: 1.6rem;
+        }
+      }
+      .camera {
+        --cam-aspect: 16 / 9;
+        position: relative;
+        width: min(100%, calc(48vh * (var(--cam-aspect))));
+        aspect-ratio: var(--cam-aspect);
+        margin: 0 auto 1rem;
+        overflow: hidden;
+        border: 1px solid var(--wb-border);
+        border-radius: var(--wb-radius);
+        background: var(--wb-panel-2);
+      }
+      .camera video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* The live view is a mirror, as people expect to see themselves; a take plays as it was recorded. */
+      .camera__live {
+        transform: scaleX(-1);
+      }
+      /* What a vertical video keeps of the frame: the rest is dimmed. */
+      .camera__guide {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        aspect-ratio: 9 / 16;
+        transform: translateX(-50%);
+        outline: 2px dashed var(--wb-accent);
+        outline-offset: -2px;
+        box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--wb-bg) 55%, transparent);
+        pointer-events: none;
+      }
+      .camera__rec {
+        position: absolute;
+        top: 0.75rem;
+        left: 0.75rem;
+        display: none;
+        padding: 0.15rem 0.55rem;
+        border-radius: var(--wb-radius-xs);
+        background: var(--wb-fail);
+        color: var(--wb-on-status);
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .camera[data-recording] .camera__rec {
+        display: block;
+      }
+      .camera[data-recording] {
+        border-color: var(--wb-fail);
+        box-shadow: 0 0 0 2px var(--wb-fail);
+      }
+      .take__options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem 1.25rem;
+        margin-top: 0.75rem;
+        color: var(--wb-muted);
+        font-size: 0.82rem;
+      }
+      /* With an AI take to copy: two players one above the other, each with its tag, so the
+         page shows the same places whether or not a line has a take of either kind. */
+      .players {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        margin-bottom: 1rem;
+      }
+      .players .player {
+        margin-bottom: 0;
+      }
+      .player__tag {
+        flex: none;
+        width: 2.4rem;
+        color: var(--wb-muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-align: center;
+      }
+      .player--ai .wave .played {
+        fill: var(--wb-group-3);
+      }
+      .player--ai .wave__head {
+        background: var(--wb-group-3);
+      }
+      .player--ai .player__play {
+        --wb-btn-color: var(--wb-group-3);
+      }
+      .wave__empty button {
+        margin-left: 0.75rem;
+      }
+      .ai-voice {
+        display: inline-block;
+        max-width: 26ch;
+        margin-left: auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* Where your take differs from the AI take. It is always there when there is an AI voice,
+         with its words in place of the result, so the page does not jump when a take comes. */
+      .cmp {
+        margin-top: 1.25rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--wb-border);
+      }
+      .cmp__title {
+        margin: 0 0 0.6rem;
+        font-size: 0.95rem;
+        font-weight: 650;
+      }
+      .cmp__empty {
+        min-height: 9rem;
+        margin: 0;
+        color: var(--wb-muted);
+      }
+      .cmp__summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin: 0 0 0.9rem;
+        padding: 0;
+        list-style: none;
+      }
+      .cmp__summary li {
+        padding: 0.2rem 0.65rem;
+        border: 1px solid var(--wb-border);
+        border-radius: var(--wb-radius-pill);
+        font-size: 0.82rem;
+      }
+      .cmp__summary li[data-status="ok"] {
+        border-color: var(--wb-ok);
+        color: var(--wb-ok);
+      }
+      .cmp__summary li[data-status="warn"] {
+        border-color: var(--wb-warn);
+        color: var(--wb-warn);
+      }
+      /* The line, with its differing words underlined: dashed for pace, solid for pitch, wavy for
+         stress, and a bar between the words where a pause differs. */
+      .cmp__text {
+        margin: 0 0 0.75rem;
+        font-size: 1.2rem;
+        line-height: 2.1;
+      }
+      .cmp__text .w {
+        border-radius: 3px;
+        cursor: pointer;
+        text-decoration-line: underline;
+        text-decoration-color: transparent;
+        text-decoration-thickness: 3px;
+        text-underline-offset: 0.2em;
+      }
+      .cmp__text .w:hover,
+      .cmp__text .w:focus-visible {
+        background: var(--wb-panel-2);
+        outline: none;
+      }
+      .cmp__text .w[data-group="pace"] {
+        text-decoration-color: var(--wb-accent);
+        text-decoration-style: dashed;
+      }
+      .cmp__text .w[data-group="pitch"] {
+        text-decoration-color: var(--wb-group-3);
+        text-decoration-style: solid;
+      }
+      .cmp__text .w[data-group="stress"] {
+        text-decoration-color: var(--wb-group-2);
+        text-decoration-style: wavy;
+      }
+      .cmp__text .gap {
+        display: inline-block;
+        width: 4px;
+        height: 1.1em;
+        margin: 0 0.3em;
+        vertical-align: -0.2em;
+        border-radius: 2px;
+      }
+      .cmp__text .gap[data-kind="missing"] {
+        background: var(--wb-warn);
+      }
+      .cmp__text .gap[data-kind="extra"] {
+        background: color-mix(in srgb, var(--wb-muted) 70%, transparent);
+      }
+      .cmp__list {
+        margin: 0 0 1rem;
+        padding: 0;
+        list-style: none;
+        font-size: 0.88rem;
+      }
+      .cmp__list li {
+        display: flex;
+        gap: 0.6rem;
+        align-items: baseline;
+        padding: 0.2rem 0.4rem;
+        border-radius: var(--wb-radius-xs);
+        cursor: pointer;
+      }
+      .cmp__list li:hover,
+      .cmp__list li[data-hot] {
+        background: var(--wb-panel-2);
+      }
+      /* The key beside each difference draws what the line above draws under the word. */
+      .cmp__list .key {
+        position: relative;
+        flex: none;
+        align-self: center;
+        width: 1.6rem;
+        height: 0.8rem;
+      }
+      .cmp__list .key::after {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        content: "\00a0\00a0\00a0\00a0\00a0";
+        line-height: 1;
+        text-decoration-line: underline;
+        text-decoration-thickness: 3px;
+        text-underline-offset: 0.1em;
+      }
+      .cmp__list .key[data-group="pace"]::after {
+        text-decoration-color: var(--wb-accent);
+        text-decoration-style: dashed;
+      }
+      .cmp__list .key[data-group="pitch"]::after {
+        text-decoration-color: var(--wb-group-3);
+        text-decoration-style: solid;
+      }
+      .cmp__list .key[data-group="stress"]::after {
+        text-decoration-color: var(--wb-group-2);
+        text-decoration-style: wavy;
+      }
+      .cmp__list .key[data-group^="gap"]::after {
+        top: 0;
+        right: auto;
+        left: calc(50% - 2px);
+        width: 4px;
+        content: "";
+        border-radius: 2px;
+        text-decoration: none;
+      }
+      .cmp__list .key[data-group="gap-missing"]::after {
+        background: var(--wb-warn);
+      }
+      .cmp__list .key[data-group="gap-extra"]::after {
+        background: color-mix(in srgb, var(--wb-muted) 70%, transparent);
+      }
+      .cmp__graph {
+        position: relative;
+        height: 96px;
+        border: 1px solid var(--wb-border);
+        border-radius: var(--wb-radius);
+        background: var(--wb-panel-2);
+      }
+      .cmp__graph svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .cmp__graph .grid {
+        stroke: var(--wb-border);
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+      }
+      .cmp__graph .line {
+        fill: none;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+      }
+      .cmp__graph .line--ai {
+        stroke: var(--wb-group-3);
+      }
+      .cmp__graph .line--you {
+        stroke: var(--wb-accent);
+      }
+      .cmp__graph .band {
+        fill: color-mix(in srgb, var(--wb-warn) 10%, transparent);
+      }
+      .cmp__graph .cut {
+        stroke: var(--wb-warn);
+        stroke-dasharray: 3 3;
+        stroke-width: 1.5;
+        vector-effect: non-scaling-stroke;
+      }
+      .cmp__legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        margin: 0.4rem 0 0;
+        color: var(--wb-muted);
+        font-size: 0.78rem;
+      }
+      .cmp__legend i {
+        display: inline-block;
+        width: 1.2rem;
+        height: 0;
+        margin-right: 0.35rem;
+        vertical-align: middle;
+        border-top: 3px solid;
+      }
+      .cmp__legend .ai i {
+        border-color: var(--wb-group-3);
+      }
+      .cmp__legend .you i {
+        border-color: var(--wb-accent);
+      }
+      .cmp__note {
+        margin: 0.6rem 0 0;
+        color: var(--wb-muted);
+        font-size: 0.78rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wb-page">
+      <header class="wb-head">
+        <div class="wb-head__brand">
+          <!-- mark -->
+          <div class="wb-head__titles">
+            <h1 class="wb-head__title" id="title">{{title}}</h1>
+            <p class="wb-head__sub">{{sub}}</p>
+          </div>
+        </div>
+        <div class="wb-head__actions">
+          <span class="progress" id="progress"></span>
+          <div class="meter" title="{{micLevel}}"><div id="level"></div></div>
+          <!-- video-link -->
+          <button type="button" class="wb-btn" id="doneBtn"><!-- done-icon --><span>{{done}}</span></button>
+          <!-- lang-switch -->
+          <!-- theme-toggle -->
+        </div>
+      </header>
+      <main class="rec" id="main">
+        <section class="wb-panel take">
+          <div class="take__meta">
+            <span id="where"></span>
+            <span class="wb-pill" id="status"></span>
+            <span class="timer" id="timer"></span>
+            <span id="camInfo"></span>
+            <span class="ai-voice" id="aiVoice" hidden></span>
+          </div>
+          <p class="take__text" id="text"></p>
+          <div class="camera" id="camera" role="group" aria-label="{{cameraView}}" hidden>
+            <video class="camera__live" id="live" muted playsinline></video>
+            <video id="takeVideo" playsinline hidden></video>
+            <div class="camera__guide" id="guide" title="{{guide}}" hidden></div>
+            <span class="camera__rec">{{recBadge}}</span>
+          </div>
+          <div class="players" id="players">
+            <div class="player player--ai" id="aiPlayer" hidden>
+              <span class="player__tag" title="{{aiTake}}">{{aiTag}}</span>
+              <button type="button" class="wb-btn wb-btn--solid player__play" id="aiPlayBtn" title="{{aiPlay}} (A)" aria-label="{{aiPlay}}"></button>
+              <div class="wave" id="aiWave" role="img"></div>
+              <span class="player__time" id="aiTime"></span>
+            </div>
+            <div class="player">
+              <span class="player__tag" id="youTag" hidden>{{yourTake}}</span>
+              <button type="button" class="wb-btn wb-btn--solid player__play" id="playBtn" title="{{play}} (P)" aria-label="{{play}}"></button>
+              <div class="wave" id="wave" role="img"></div>
+              <span class="player__time" id="time"></span>
+            </div>
+          </div>
+          <ul class="take-notes" id="notes"></ul>
+          <div class="take__controls">
+            <button type="button" class="wb-btn wb-btn--solid" id="recBtn"><span>{{record}}</span><kbd>{{space}}</kbd></button>
+            <button type="button" class="wb-btn" id="prevBtn"><span>{{previous}}</span><kbd>&larr;</kbd></button>
+            <button type="button" class="wb-btn" id="nextBtn"><span>{{next}}</span><kbd>&rarr;</kbd></button>
+            <button type="button" class="wb-btn" id="restoreBtn" hidden><span>{{restore}}</span></button>
+          </div>
+          <div class="take__options">
+            <label class="wb-check"><input type="checkbox" id="autoPlay" /> {{autoPlay}}</label>
+            <label class="wb-check" id="autoNextLabel"><input type="checkbox" id="autoNext" checked /> {{autoNext}}</label>
+            <label class="wb-check" id="aiFirstLabel" hidden><input type="checkbox" id="aiFirst" checked /> {{aiFirst}}</label>
+          </div>
+          <p class="notice" id="notice"></p>
+          <section class="cmp" id="cmp" aria-live="polite" hidden>
+            <h2 class="cmp__title">{{compareTitle}}</h2>
+            <div id="cmpBody"></div>
+          </section>
+          <p class="tips" id="tips"></p>
+        </section>
+        <aside class="wb-panel" id="side" aria-label="{{lines}}"><ul class="lines" id="list"></ul></aside>
+      </main>
+    </div>
+
+    <script type="module">
+      import { confirmDialog } from "/ui/workbench-ui/js/dialog.js";
+      import { wireThemeToggles } from "/ui/workbench-ui/js/theme.js";
+      import { encodeWav, mixToMono, prepareTake, waveform } from "/ui/recorder/audio.js";
+      import { compareTakes } from "/ui/recorder/compare.js";
+
+      wireThemeToggles();
+      // The page's words in its language, and the language switch (recorder.ts, ui-text.ts).
+      const T = /* ui-text */;
+      /* lang-switch-script */
+      const $ = (id) => document.getElementById(id);
+      // Puts values into the {name} places of a text.
+      const fill = (text, values) => text.replace(/{(\w+)}/g, (all, key) => (key in values ? String(values[key]) : all));
+      const STATUS = T.status;
+      // The kit's states: a take for this text is done, an old take needs a look, no take is no signal.
+      const KIT_STATUS = { ok: "ok", stale: "warn", missing: "none" };
+      const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+      const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4v15H6zM14 4.5h4v15h-4z"/></svg>';
+      /** Bars of a waveform. */
+      const BARS = 160;
+      /** Space on a recorded line records over it only when pressed again within this time, in ms. */
+      const RETAKE_WINDOW_MS = 4000;
+      let state = null;
+      let index = 0;
+      let stream = null;
+      let recorder = null;
+      let chunks = [];
+      let startedAt = 0;
+      let lastSoundAt = 0;
+      let timerId = 0;
+      let saved = Promise.resolve();
+      // From Record until the take is uploaded, nothing else may start or move: the take belongs
+      // to the line that was on screen when recording started (takeIndex), whatever happens next.
+      let busy = false;
+      let takeIndex = 0;
+      // The line recorded on this visit: Space records it again at once. Any other recorded line
+      // wants Space twice (armed), so a stray press never records over a good take.
+      let fresh = null;
+      let armed = { id: null, at: 0 };
+      // What the last take went through: { id, trimmed, quiet, clipped }, shown under its waveform.
+      let lastNotes = null;
+      // After a take that plays by itself: the line to go to when it has played to its end.
+      let heardNext = -1;
+      // On camera (data.json "camera", or ?camera on the address): each take is a video of the
+      // reader, the line shows above the camera view, and takes play in that view.
+      const params = new URLSearchParams(location.search);
+      let onCamera = false;
+
+      // The two settings stay for the next visit.
+      for (const id of ["autoNext", "autoPlay", "aiFirst"]) {
+        const box = $(id);
+        const kept = localStorage.getItem("recorder." + id);
+        if (kept !== null) box.checked = kept === "1";
+        box.addEventListener("change", () => {
+          localStorage.setItem("recorder." + id, box.checked ? "1" : "0");
+          // A ticked box keeps focus, and Space would tick it again instead of recording.
+          box.blur();
+        });
+      }
+
+      const notice = (text, ok = false) => {
+        $("notice").textContent = text;
+        if (ok) $("notice").dataset.kind = "ok";
+        else delete $("notice").dataset.kind;
+      };
+
+      const setRecLabel = (recording) => {
+        $("recBtn").querySelector("span").textContent = recording ? T.stop : T.record;
+        $("recBtn").toggleAttribute("data-recording", recording);
+        $("camera").toggleAttribute("data-recording", recording);
+      };
+
+      const secs = (s) => (s < 10 ? s.toFixed(1) : String(Math.round(s)));
+
+      // ---- The players: your take and the AI take of the line, each with its waveform.
+
+      // The player of your take: an audio element, or on camera the video element in the camera view.
+      let audio = new Audio();
+      audio.preload = "auto";
+      // The AI take of the line plays in an element of its own.
+      const aiAudio = new Audio();
+      aiAudio.preload = "auto";
+      let loadedKey = "";
+      let aiLoadedKey = "";
+      let frame = 0;
+      // The point being picked on a waveform (0 to 1) while a finger or the mouse holds it.
+      const scrubs = { you: null, ai: null };
+      // Waveforms by line and take, "<id>|<savedAt>" (yours) or "<id>|ai|<at>" (the AI's):
+      // { peaks, duration }, "loading" or "failed".
+      const waves = new Map();
+      const keyOf = (item) => item.id + "|" + item.savedAt;
+      const aiKeyOf = (item) => item.id + "|ai|" + item.ai;
+      const hasAi = (item) => item.ai !== null && item.ai !== undefined;
+      // The takes as files in the page, by the same keys: a file in memory can be played from any
+      // point, which the server's stream cannot.
+      const files = new Map();
+      // Counts the presses of Play, so a slow load never starts after a newer press.
+      let turn = 0;
+      const takeUrl = (item) => "api/take/" + encodeURIComponent(item.id) + "?v=" + encodeURIComponent(item.savedAt || "");
+      const aiUrl = (item) => "api/ai/" + encodeURIComponent(item.id) + "?v=" + item.ai;
+      // The AI take is being played before a recording, which starts when it has played to its end.
+      let listening = false;
+
+      function stopAudio() {
+        turn++;
+        listening = false;
+        audio.pause();
+        aiAudio.pause();
+        stopSpan();
+        cancelAnimationFrame(frame);
+        drawPlayer();
+        drawAi();
+      }
+
+      /** A take as a file in the page, fetched once from its address. */
+      async function fileFrom(key, url) {
+        if (!files.has(key)) {
+          const blob = await (await fetch(url)).blob();
+          if (!files.has(key)) files.set(key, URL.createObjectURL(blob));
+        }
+        return files.get(key);
+      }
+      const fileOf = (item) => fileFrom(keyOf(item), takeUrl(item));
+      const aiFileOf = (item) => fileFrom(aiKeyOf(item), aiUrl(item));
+
+      /** Plays the line on screen from `at` (0 to 1), or from where it stopped. */
+      async function playTake(at = -1) {
+        const item = state.items[index];
+        if (item.status === "missing" || recorder || busy) return;
+        const key = keyOf(item);
+        const mine = ++turn;
+        aiAudio.pause();
+        stopSpan();
+        if (loadedKey !== key) {
+          let url;
+          try {
+            url = await fileOf(item);
+          } catch {
+            return;
+          }
+          if (mine !== turn || keyOf(state.items[index]) !== key) return;
+          audio.src = url;
+          loadedKey = key;
+        }
+        const start = () => {
+          if (at >= 0 && audio.duration) audio.currentTime = Math.min(audio.duration - 0.01, at * audio.duration);
+          else if (audio.ended) audio.currentTime = 0;
+          audio.play().catch(() => {});
+        };
+        if (audio.readyState >= 1) start();
+        else audio.addEventListener("loadedmetadata", start, { once: true });
+      }
+
+      /** Plays the AI take of the line on screen from `at` (0 to 1), or from where it stopped. False when it cannot. */
+      async function playAi(at = -1) {
+        const item = state.items[index];
+        if (!hasAi(item) || recorder || busy) return false;
+        const key = aiKeyOf(item);
+        const mine = ++turn;
+        audio.pause();
+        stopSpan();
+        if (aiLoadedKey !== key) {
+          let url;
+          try {
+            url = await aiFileOf(item);
+          } catch {
+            return false;
+          }
+          if (mine !== turn || aiKeyOf(state.items[index]) !== key) return false;
+          aiAudio.src = url;
+          aiLoadedKey = key;
+        }
+        const start = () => {
+          if (at >= 0 && aiAudio.duration) aiAudio.currentTime = Math.min(aiAudio.duration - 0.01, at * aiAudio.duration);
+          else if (aiAudio.ended) aiAudio.currentTime = 0;
+          aiAudio.play().catch(() => {});
+        };
+        if (aiAudio.readyState >= 1) start();
+        else aiAudio.addEventListener("loadedmetadata", start, { once: true });
+        return true;
+      }
+
+      /** Play and Pause are one button: a press while it plays pauses it, never a second sound. */
+      function togglePlay() {
+        heardNext = -1;
+        if (!audio.paused && loadedKey === keyOf(state.items[index])) stopAudio();
+        else playTake();
+      }
+
+      function toggleAi() {
+        const item = state.items[index];
+        if (!hasAi(item)) return;
+        heardNext = -1;
+        if (!aiAudio.paused && aiLoadedKey === aiKeyOf(item)) stopAudio();
+        else playAi();
+      }
+
+      const follow = () => {
+        if (!audio.paused) drawPlayer();
+        if (!aiAudio.paused) drawAi();
+        if (!audio.paused || !aiAudio.paused) frame = requestAnimationFrame(follow);
+      };
+      function wireMedia(media, ended) {
+        media.addEventListener("play", follow);
+        media.addEventListener("pause", () => {
+          drawPlayer();
+          drawAi();
+        });
+        media.addEventListener("ended", () => {
+          drawPlayer();
+          drawAi();
+          ended();
+        });
+      }
+      wireMedia(audio, () => onTakeHeard());
+      wireMedia(aiAudio, () => onAiHeard());
+
+      /** A take decoded, once: its samples as one channel, and the buffer to play parts of it from. */
+      const decoded = new Map();
+      function decodeOf(key, urlOf) {
+        if (!decoded.has(key)) {
+          const job = (async () => {
+            const bytes = await (await fetch(await urlOf())).arrayBuffer();
+            const buffer = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes);
+            const channels = [];
+            for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+            return { buffer, samples: mixToMono(channels), sampleRate: buffer.sampleRate };
+          })();
+          job.catch(() => decoded.delete(key));
+          decoded.set(key, job);
+        }
+        return decoded.get(key);
+      }
+
+      /** Loads the waveform of a take, once per take: yours (`ai` false) or the AI's. */
+      function loadWave(item, ai = false) {
+        const key = ai ? aiKeyOf(item) : keyOf(item);
+        if (waves.has(key)) return;
+        waves.set(key, "loading");
+        decodeOf(key, () => (ai ? aiFileOf(item) : fileOf(item))).then(
+          ({ samples, buffer }) => waves.set(key, { peaks: waveform(samples, BARS), duration: buffer.duration }),
+          () => waves.set(key, "failed"),
+        ).then(() => {
+          const now = state.items[index];
+          if ((ai ? hasAi(now) && aiKeyOf(now) : keyOf(now)) === key) (ai ? drawAi : drawPlayer)();
+        });
+      }
+
+      /** Draws a waveform into `box` with its playhead, and the time into `at`. `empty` is the text for a take that is not there. */
+      function paintWave(box, at, wave, progress, scrubbing, empty, label) {
+        if (!wave || typeof wave === "string") {
+          const text = empty;
+          box.innerHTML = text ? '<div class="wave__empty"></div>' : "";
+          if (text) box.firstChild.textContent = text;
+          box.removeAttribute("aria-label");
+          at.textContent = "";
+          return;
+        }
+        const split = Math.round(progress * wave.peaks.length);
+        let played = "";
+        let rest = "";
+        wave.peaks.forEach((p, i) => {
+          const h = Math.max(2, Math.min(96, p * 96));
+          const bar = `M${i * 3} ${(50 - h / 2).toFixed(1)}h2v${h.toFixed(1)}h-2z`;
+          if (i < split) played += bar;
+          else rest += bar;
+        });
+        box.innerHTML =
+          `<svg viewBox="0 0 ${wave.peaks.length * 3} 100" preserveAspectRatio="none" aria-hidden="true">` +
+          `<path class="rest" d="${rest}"/><path class="played" d="${played}"/></svg>` +
+          (scrubbing || progress > 0 ? `<span class="wave__head" style="left:${(progress * 100).toFixed(2)}%"></span>` : "");
+        box.setAttribute("aria-label", fill(label, { s: secs(wave.duration) }));
+        at.textContent = `${secs(progress * wave.duration)} / ${secs(wave.duration)}`;
+      }
+
+      function drawPlayer() {
+        const item = state.items[index];
+        const wave = item.status === "missing" ? null : waves.get(keyOf(item));
+        const mine = loadedKey === keyOf(item);
+        const playing = mine && !audio.paused;
+        const play = $("playBtn");
+        play.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+        play.title = (playing ? T.pause : T.play) + " (P)";
+        play.setAttribute("aria-label", playing ? T.pause : T.play);
+        play.disabled = item.status === "missing";
+        const empty = item.status === "missing" ? T.noTake : wave === "loading" ? T.loadingWave : "";
+        const progress = scrubs.you ?? (mine && audio.duration ? audio.currentTime / audio.duration : 0);
+        paintWave($("wave"), $("time"), wave, progress, scrubs.you !== null, empty, T.waveLabel);
+      }
+
+      /** The AI take's player: its waveform, or why there is none, with the way to make it. */
+      function drawAi() {
+        const ref = state.reference;
+        if (!ref) return;
+        const item = state.items[index];
+        const has = hasAi(item);
+        const mine = has && aiLoadedKey === aiKeyOf(item);
+        const playing = mine && !aiAudio.paused;
+        const play = $("aiPlayBtn");
+        play.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+        play.title = (playing ? T.pause : T.aiPlay) + " (A)";
+        play.setAttribute("aria-label", playing ? T.pause : T.aiPlay);
+        play.disabled = !has;
+        const box = $("aiWave");
+        if (!has) {
+          // The same words again leave the box alone, so a button in it keeps its press.
+          const error = (ref.error || "").split("\n")[0];
+          const sig = ref.state + "|" + ref.voice + "|" + error;
+          if (box.dataset.sig !== sig) {
+            box.dataset.sig = sig;
+            box.removeAttribute("aria-label");
+            box.innerHTML = '<div class="wave__empty"><span class="wb-spinner" hidden aria-hidden="true"></span><span class="what"></span><button type="button" class="wb-btn wb-btn--inline" data-make hidden><span></span></button></div>';
+            const working = ref.state === "making";
+            box.querySelector(".wb-spinner").hidden = !working;
+            box.querySelector(".what").textContent = working ? fill(T.aiMaking, { voice: ref.voice }) : ref.state === "failed" ? fill(T.aiFailed, { error }) : T.aiNone;
+            box.querySelector("[data-make]").hidden = working;
+            box.querySelector("[data-make] span").textContent = T.aiMake;
+          }
+          $("aiTime").textContent = "";
+          return;
+        }
+        delete box.dataset.sig;
+        const wave = waves.get(aiKeyOf(item));
+        const progress = scrubs.ai ?? (mine && aiAudio.duration ? aiAudio.currentTime / aiAudio.duration : 0);
+        paintWave(box, $("aiTime"), wave, progress, scrubs.ai !== null, wave === "loading" ? T.loadingWave : "", T.aiWaveLabel);
+      }
+      $("aiWave").addEventListener("click", (e) => {
+        if (e.target.closest("[data-make]")) makeAi();
+      });
+
+      // A press on a waveform listens from that point; held and moved, it picks the point first.
+      function wireWave(box, who, play) {
+        const fractionAt = (e) => {
+          const r = box.getBoundingClientRect();
+          return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        };
+        const redraw = () => (who === "ai" ? drawAi : drawPlayer)();
+        box.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 || !box.querySelector("svg") || recorder || busy) return;
+          e.preventDefault();
+          box.setPointerCapture(e.pointerId);
+          scrubs[who] = fractionAt(e);
+          redraw();
+        });
+        box.addEventListener("pointermove", (e) => {
+          if (scrubs[who] === null) return;
+          scrubs[who] = fractionAt(e);
+          redraw();
+        });
+        box.addEventListener("pointerup", (e) => {
+          if (scrubs[who] === null) return;
+          const at = fractionAt(e);
+          scrubs[who] = null;
+          heardNext = -1;
+          play(at);
+        });
+        box.addEventListener("lostpointercapture", () => {
+          if (scrubs[who] === null) return;
+          scrubs[who] = null;
+          redraw();
+        });
+      }
+      wireWave($("wave"), "you", playTake);
+      wireWave($("aiWave"), "ai", playAi);
+
+      // ---- The AI voice: its takes, and making them.
+
+      let watching = 0;
+      /** Asks for the lines to be spoken, and watches until they are. */
+      async function makeAi() {
+        const res = await fetch("api/reference/make", { method: "POST" });
+        if (!res.ok) return notice(T.saveFailed + (await res.text()));
+        state = await res.json();
+        render();
+        watchMaking();
+      }
+      function watchMaking() {
+        if (watching || state.reference?.state !== "making") return;
+        watching = setInterval(async () => {
+          try {
+            state = await (await fetch("api/state")).json();
+          } catch {
+            return;
+          }
+          if (state.reference?.state !== "making") {
+            clearInterval(watching);
+            watching = 0;
+          }
+          render();
+        }, 1500);
+      }
+
+      /** The AI take has played to its end: when a recording waits for it, it starts. */
+      function onAiHeard() {
+        if (!listening) return;
+        listening = false;
+        busy = true;
+        // A moment of quiet, so the end of the AI take is not in your recording.
+        setTimeout(startRecording, 350);
+      }
+
+      // ---- Where your take differs from the AI take.
+
+      // The comparisons by "<your take>|<AI take>|<text>": a result, or "working", or { error }.
+      const comparisons = new Map();
+      const WORD_GROUP = { slow: "pace", fast: "pace", high: "pitch", low: "pitch", rise: "pitch", fall: "pitch", loud: "stress", soft: "stress" };
+      const FLAG_TEXT = { slow: "flagSlow", fast: "flagFast", high: "flagHigh", low: "flagLow", rise: "flagRise", fall: "flagFall", loud: "flagLoud", soft: "flagSoft" };
+      const dataFor = (item) => Promise.all([decodeOf(aiKeyOf(item), () => aiFileOf(item)), decodeOf(keyOf(item), () => fileOf(item))]);
+
+      function drawCompare(item) {
+        const box = $("cmp");
+        box.hidden = !state.reference || state.mode !== "lines";
+        if (box.hidden) return;
+        const body = $("cmpBody");
+        const empty = (text) => {
+          body.innerHTML = '<p class="cmp__empty"></p>';
+          body.firstChild.textContent = text;
+        };
+        if (item.status !== "ok") return empty(T.compareEmpty);
+        if (!hasAi(item)) return empty(T.compareNoAi);
+        const key = keyOf(item) + "|" + aiKeyOf(item) + "|" + item.text;
+        const known = comparisons.get(key);
+        if (known === "working") return empty(T.compareWorking);
+        if (known?.error) return empty(fill(T.compareFailed, { error: known.error }));
+        if (known) return showComparison(item, known);
+        empty(T.compareWorking);
+        comparisons.set(key, "working");
+        dataFor(item)
+          .then(([ai, you]) => compareTakes({ samples: ai.samples, sampleRate: ai.sampleRate }, { samples: you.samples, sampleRate: you.sampleRate }, item.text))
+          .then(
+            (result) => comparisons.set(key, result ?? { error: T.silent }),
+            (err) => comparisons.set(key, { error: err.message }),
+          )
+          .then(() => {
+            const now = state.items[index];
+            if (now.id === item.id) drawCompare(now);
+          });
+      }
+
+      /** The word as it is said in a sentence: no quotes, brackets or full stops around it. */
+      const bare = (word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") || word;
+
+      function showComparison(item, r) {
+        const body = $("cmpBody");
+        body.innerHTML = '<ul class="cmp__summary"></ul><p class="cmp__text"></p><ul class="cmp__list"></ul><div class="cmp__graph"></div><p class="cmp__legend"></p><p class="cmp__note"></p>';
+        const add = (list, status, text) => {
+          const li = document.createElement("li");
+          li.dataset.status = status;
+          li.textContent = text;
+          list.append(li);
+        };
+        const summary = body.querySelector(".cmp__summary");
+        const { pace, pitch, pauses } = r;
+        if (pace.kind === "same") add(summary, "ok", T.paceSame);
+        else add(summary, "warn", fill(pace.kind === "slower" ? T.paceSlower : T.paceFaster, { percent: pace.percent }));
+        const gaps = pauses.missing.length + pauses.extra.length;
+        if (gaps) add(summary, "warn", fill(T.pausesDiffer, { missing: pauses.missing.length, extra: pauses.extra.length }));
+        else add(summary, "ok", pauses.ai.length || pauses.you.length ? T.pausesSame : T.pausesNone);
+        if (pitch) add(summary, pitch.kind === "close" ? "ok" : "warn", T[{ close: "pitchClose", flatter: "pitchFlatter", livelier: "pitchLivelier", different: "pitchDifferent" }[pitch.kind]]);
+
+        // The line with its words, and a bar where a pause differs.
+        const text = body.querySelector(".cmp__text");
+        const notes = [];
+        const span = (i) => {
+          const w = r.words[i];
+          return { from: w.from, to: w.to, youFrom: w.youFrom, youTo: w.youTo };
+        };
+        r.words.forEach((w, i) => {
+          const el = document.createElement("span");
+          el.className = "w";
+          el.dataset.i = i;
+          el.tabIndex = 0;
+          el.setAttribute("role", "button");
+          el.textContent = w.text;
+          if (w.flag) {
+            el.dataset.group = WORD_GROUP[w.flag.kind];
+            const why = fill(T[FLAG_TEXT[w.flag.kind]], { word: bare(w.text) });
+            el.title = why;
+            notes.push({ at: i, group: WORD_GROUP[w.flag.kind], text: why, ...span(i) });
+          }
+          text.append(el, " ");
+          for (const [kind, list] of [["missing", pauses.missing], ["extra", pauses.extra]]) {
+            for (const p of list.filter((q) => q.word === i)) {
+              const gap = document.createElement("span");
+              gap.className = "gap";
+              gap.dataset.kind = kind;
+              gap.title = kind === "missing" ? T.pauseMissing : T.pauseExtra;
+              text.append(gap, " ");
+              const next = Math.min(r.words.length - 1, i + 1);
+              notes.push({ at: i + 0.5, group: "gap-" + kind, text: gap.title + " (" + bare(w.text) + ")", from: w.from, to: r.words[next].to, youFrom: w.youFrom, youTo: r.words[next].youTo });
+            }
+          }
+        });
+
+        // What differs, one line each, in reading order.
+        const list = body.querySelector(".cmp__list");
+        notes.sort((x, y) => x.at - y.at);
+        for (const note of notes) {
+          const li = document.createElement("li");
+          li.innerHTML = '<span class="key"></span><span></span>';
+          li.firstChild.dataset.group = note.group;
+          li.lastChild.textContent = note.text;
+          li.addEventListener("click", () => playSpan(item, r, note));
+          list.append(li);
+        }
+        if (!notes.length) {
+          list.remove();
+          const same = document.createElement("p");
+          same.className = "cmp__empty";
+          same.style.minHeight = "0";
+          same.textContent = T.compareSame;
+          text.after(same);
+        }
+        text.addEventListener("click", (e) => {
+          const el = e.target.closest(".w");
+          if (el) playSpan(item, r, span(Number(el.dataset.i)));
+        });
+        text.addEventListener("keydown", (e) => {
+          const el = e.target.closest(".w");
+          if (el && (e.key === "Enter" || e.code === "Space")) {
+            e.preventDefault();
+            e.stopPropagation();
+            playSpan(item, r, span(Number(el.dataset.i)));
+          }
+        });
+
+        body.querySelector(".cmp__graph").innerHTML = graphOf(r);
+        body.querySelector(".cmp__legend").innerHTML = `<span class="ai"><i></i></span><span class="you"><i></i></span>`;
+        const [ai, you] = body.querySelectorAll(".cmp__legend span");
+        ai.append(T.legendAi);
+        you.append(T.legendYou);
+        body.querySelector(".cmp__note").textContent = (notes.length ? T.compareHint + " " : "") + T.compareNote;
+      }
+
+      /** The pitch of the AI take and of yours along the AI take, in semitones from each one's own middle. */
+      function graphOf(r) {
+        const n = r.ai.frames;
+        const y = (st) => (50 - (Math.max(-9, Math.min(9, st)) * 45) / 9).toFixed(1);
+        const path = (curve) => {
+          let d = "";
+          let last = -10;
+          for (let i = 0; i < n; i++) {
+            if (Number.isNaN(curve[i])) continue;
+            d += (i - last <= 3 ? "L" : "M") + i + " " + y(curve[i]);
+            last = i;
+          }
+          return d;
+        };
+        const bands = r.words
+          .filter((w) => w.flag)
+          .map((w) => `<rect class="band" x="${w.from}" y="0" width="${w.to - w.from}" height="100"/>`)
+          .join("");
+        const cuts = r.pauses.missing.map((p) => `<line class="cut" x1="${p.start}" x2="${p.start}" y1="0" y2="100"/>`).join("");
+        return (
+          `<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" role="img" aria-label="${T.graphLabel}">` +
+          `${bands}<line class="grid" x1="0" x2="${n}" y1="50" y2="50"/>${cuts}` +
+          `<path class="line line--ai" d="${path(r.curves.ai)}"/><path class="line line--you" d="${path(r.curves.you)}"/></svg>`
+        );
+      }
+
+      // The AI's word, then yours, played one after the other, to hear the difference.
+      let spanContext = null;
+      let spanSources = [];
+      function stopSpan() {
+        for (const source of spanSources) {
+          try {
+            source.stop();
+          } catch {
+            // It had ended already.
+          }
+        }
+        spanSources = [];
+      }
+      async function playSpan(item, r, at) {
+        heardNext = -1;
+        stopAudio();
+        const [ai, you] = await dataFor(item);
+        spanContext ??= new AudioContext();
+        await spanContext.resume();
+        const pad = 0.06;
+        const part = (data, offset, from, to) => {
+          const start = Math.max(0, offset + from * r.hop - pad);
+          return [data.buffer, start, Math.min(data.buffer.duration, offset + to * r.hop + pad) - start];
+        };
+        let when = spanContext.currentTime + 0.05;
+        for (const [buffer, start, length] of [part(ai, r.ai.offset, at.from, at.to), part(you, r.you.offset, at.youFrom, at.youTo)]) {
+          const source = spanContext.createBufferSource();
+          source.buffer = buffer;
+          source.connect(spanContext.destination);
+          source.start(when, start, length);
+          spanSources.push(source);
+          when += length + 0.35;
+        }
+      }
+
+      // ---- The lines.
+
+      async function load() {
+        state = await (await fetch("api/state")).json();
+        document.title = state.title;
+        $("title").textContent = state.title;
+        $("tips").textContent = state.tips || "";
+        if (state.mode === "lines" && (state.camera || params.has("camera"))) useCamera();
+        if (state.mode === "sample") {
+          for (const id of ["prevBtn", "nextBtn", "autoNextLabel", "side"]) $(id).hidden = true;
+          $("main").classList.add("single");
+        }
+        index = Math.max(0, state.items.findIndex((i) => i.status !== "ok"));
+        render();
+        watchMaking();
+      }
+
+      function render() {
+        const item = state.items[index];
+        $("where").textContent =
+          state.mode === "sample" ? T.sampleWhere : fill(T.where, { id: item.id, scene: item.scene, n: index + 1, total: state.items.length });
+        $("text").textContent = item.text;
+        $("status").textContent = STATUS[item.status];
+        $("status").dataset.status = KIT_STATUS[item.status];
+        $("restoreBtn").hidden = !item.earlier;
+        // The AI voice: its player, its tag, the option to hear it first, and its name.
+        const ref = state.reference;
+        for (const id of ["aiPlayer", "youTag", "aiFirstLabel", "aiVoice"]) $(id).hidden = !ref;
+        if (ref) {
+          $("aiVoice").textContent = fill(T.aiVoice, { voice: ref.voice });
+          $("aiVoice").title = [fill(T.aiVoice, { voice: ref.voice }), ...ref.warnings].join("\n");
+          if (hasAi(item)) loadWave(item, true);
+        }
+        const notes = $("notes");
+        notes.innerHTML = "";
+        if (lastNotes && lastNotes.id === item.id && item.status !== "missing") {
+          const add = (text, warn) => {
+            const li = document.createElement("li");
+            li.textContent = text;
+            if (warn) li.dataset.kind = "warn";
+            notes.append(li);
+          };
+          if (lastNotes.clipped) add(T.clipped, true);
+          if (lastNotes.quiet) add(T.quietTake, true);
+          if (!lastNotes.clipped && !lastNotes.quiet) add(lastNotes.camera ? T.cameraKept : lastNotes.trimmed >= 0.05 ? fill(T.trimmed, { s: lastNotes.trimmed.toFixed(1) }) : T.levelled);
+        }
+        if (item.status !== "missing") loadWave(item);
+        drawPlayer();
+        drawAi();
+        drawCompare(item);
+        const recorded = state.items.filter((i) => i.status === "ok").length;
+        $("progress").textContent = state.mode === "sample" ? "" : fill(T.progress, { n: recorded, total: state.items.length });
+        const list = $("list");
+        list.innerHTML = "";
+        state.items.forEach((it, i) => {
+          const li = document.createElement("li");
+          if (i === index) li.setAttribute("aria-current", "true");
+          li.innerHTML = '<span class="edge"></span><span class="id"></span><span class="t"></span>';
+          li.querySelector(".edge").dataset.status = KIT_STATUS[it.status];
+          li.querySelector(".id").textContent = it.id;
+          li.querySelector(".t").textContent = it.text;
+          li.onclick = () => goTo(i);
+          list.appendChild(li);
+        });
+        list.children[index]?.scrollIntoView({ block: "nearest" });
+      }
+
+      function goTo(i) {
+        if (busy || recorder || i === index) return;
+        heardNext = -1;
+        stopAudio();
+        index = i;
+        fresh = null;
+        armed = { id: null, at: 0 };
+        render();
+      }
+
+      function move(step) {
+        goTo(Math.min(state.items.length - 1, Math.max(0, index + step)));
+      }
+
+      /** The take just recorded has played to its end: on to the next line, when that is on. */
+      function onTakeHeard() {
+        if (heardNext < 0) return;
+        const next = heardNext;
+        heardNext = -1;
+        if (fresh === state.items[index].id) goTo(next);
+      }
+
+      // ---- The camera.
+
+      /** Turns the page to recording on camera: the camera view, its player, and the camera at once. */
+      function useCamera() {
+        onCamera = true;
+        $("main").classList.add("cam");
+        $("camera").hidden = false;
+        $("guide").hidden = state.format !== "vertical";
+        $("tips").textContent = state.cameraTips || state.tips || "";
+        // A take plays over the live view while it plays; the rest of the time the view is live.
+        audio = $("takeVideo");
+        audio.preload = "auto";
+        wireMedia(audio, () => onTakeHeard());
+        audio.addEventListener("play", () => (audio.hidden = false));
+        for (const type of ["pause", "ended", "emptied"]) audio.addEventListener(type, () => (audio.hidden = true));
+        ensureMic().catch((err) => notice(fill(T.noCamera, { error: err.message })));
+      }
+
+      /** What the camera gives, and whether a vertical video cut from it would look soft. */
+      function showCamera() {
+        const track = stream.getVideoTracks()[0];
+        const { width = 0, height = 0, frameRate = 0 } = track ? track.getSettings() : {};
+        if (!width || !height) return;
+        $("camera").style.setProperty("--cam-aspect", `${width} / ${height}`);
+        $("live").srcObject = stream;
+        $("live").play().catch(() => {});
+        $("camInfo").textContent = fill(T.cameraInfo, { w: width, h: height, fps: Math.round(frameRate) });
+        const cut = Math.round((Math.min(width, height) * 9) / 16);
+        if (state.format === "vertical" && cut < 1000) notice(fill(T.softCamera, { w: width, h: height, cw: cut }));
+      }
+
+      /** The video bitrate for the camera's size: enough that the cut, scaled to the video, stays clean. */
+      const cameraBitrate = () => {
+        const { height = 1080 } = stream.getVideoTracks()[0]?.getSettings() ?? {};
+        return height >= 2000 ? 40e6 : height >= 1000 ? 16e6 : 8e6;
+      };
+
+      // ---- Recording.
+
+      async function ensureMic() {
+        if (stream) return;
+        stream = await navigator.mediaDevices.getUserMedia({
+          // ?raw on the address leaves the browser's noise suppression off: the voice exactly as the
+          // microphone hears it, for a quiet room.
+          audio: {
+            channelCount: 1,
+            sampleRate: { ideal: 48000 },
+            echoCancellation: false,
+            noiseSuppression: !new URLSearchParams(location.search).has("raw"),
+            autoGainControl: false,
+          },
+          // On camera the best the webcam gives, up to 4K: a vertical video keeps only a slice of it.
+          video: onCamera ? { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30 } } : false,
+        });
+        if (onCamera) showCamera();
+        const ctx = new AudioContext();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const buf = new Float32Array(analyser.fftSize);
+        const tick = () => {
+          const bar = $("level");
+          if (!bar) return; // the page was closed with Done
+          analyser.getFloatTimeDomainData(buf);
+          let peak = 0;
+          for (const v of buf) peak = Math.max(peak, Math.abs(v));
+          bar.style.width = Math.min(100, Math.round(peak * 140)) + "%";
+          bar.style.background = peak > 0.95 ? "var(--wb-fail)" : peak > 0.6 ? "var(--wb-warn)" : "var(--wb-ok)";
+          if (peak > 0.04) lastSoundAt = performance.now();
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }
+
+      /** Record or Stop. `byKey`: Space, which records over a line recorded before only when pressed twice. */
+      async function toggle(byKey = false) {
+        if (recorder) {
+          recorder.stop();
+          return;
+        }
+        // A press while the AI take plays before a recording: no more listening, record now.
+        if (listening) {
+          listening = false;
+          aiAudio.pause();
+          drawAi();
+          startRecording();
+          return;
+        }
+        if (busy) {
+          notice(T.savingLast);
+          return;
+        }
+        const item = state.items[index];
+        if (byKey && item.status !== "missing" && fresh !== item.id) {
+          const now = performance.now();
+          if (armed.id !== item.id || now - armed.at > RETAKE_WINDOW_MS) {
+            armed = { id: item.id, at: now };
+            notice(T.retakeArmed);
+            return;
+          }
+        }
+        armed = { id: null, at: 0 };
+        heardNext = -1;
+        stopAudio();
+        try {
+          await ensureMic();
+        } catch (err) {
+          notice(fill(onCamera ? T.noCamera : T.noMic, { error: err.message }));
+          return;
+        }
+        // The AI take first, when that is on: its intonation is the one to copy. The recording
+        // starts when it has played to its end (onAiHeard), or at once on the next press.
+        if (state.reference && state.mode === "lines" && $("aiFirst").checked && hasAi(item)) {
+          listening = true;
+          notice(T.aiListening);
+          if (await playAi(0)) return;
+          listening = false;
+        }
+        startRecording();
+      }
+
+      function startRecording() {
+        busy = true;
+        takeIndex = index;
+        chunks = [];
+        // On camera H.264 comes first: most computers encode it in hardware, even at 4K.
+        const types = onCamera
+          ? ["video/webm;codecs=h264,opus", "video/mp4;codecs=avc1,opus", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
+          : ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+        const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
+        // The most the codec takes, so nothing is lost on the way to the WAV the page saves.
+        const rates = onCamera ? { videoBitsPerSecond: cameraBitrate(), audioBitsPerSecond: 256000 } : { audioBitsPerSecond: 510000 };
+        recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), ...rates });
+        recorder.ondataavailable = (e) => {
+          if (e.data.size) chunks.push(e.data);
+        };
+        let markSaved;
+        saved = new Promise((resolve) => (markSaved = resolve));
+        recorder.onstop = () => save().finally(markSaved);
+        recorder.start();
+        startedAt = lastSoundAt = performance.now();
+        setRecLabel(true);
+        notice("");
+        timerId = setInterval(() => {
+          const seconds = (performance.now() - startedAt) / 1000;
+          $("timer").textContent = fill(T.timer, { s: seconds.toFixed(1) });
+          if (performance.now() - lastSoundAt > 3000) notice(T.quiet);
+        }, 100);
+      }
+
+      /**
+       * The take as it is saved: silence at both ends trimmed and the loudness evened out, as a WAV
+       * (audio.js, adapted from godot-content-kit). A browser that cannot decode its own recording saves it
+       * as it came; the render cleans every take either way.
+       */
+      async function prepare(raw, type) {
+        try {
+          const buffer = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await raw.arrayBuffer());
+          const channels = [];
+          for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+          const take = prepareTake(channels, buffer.sampleRate);
+          if (take.silent) return { silent: true };
+          return {
+            blob: new Blob([encodeWav(take.samples, take.sampleRate)], { type: "audio/wav" }),
+            type: "audio/wav",
+            duration: take.duration,
+            wave: { peaks: waveform(take.samples, BARS), duration: take.duration },
+            notes: { trimmed: take.trimmed, quiet: take.quiet, clipped: take.clipped },
+          };
+        } catch {
+          return { blob: raw, type };
+        }
+      }
+
+      /**
+       * A camera take is saved as it was recorded: the build trims the picture and the voice
+       * together, so the lips stay on the words. The page still listens to it, to refuse a take
+       * with no speech and to warn about a sound that is too loud or too quiet.
+       */
+      async function prepareCamera(raw, type) {
+        try {
+          const buffer = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await raw.arrayBuffer());
+          const channels = [];
+          for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+          const take = prepareTake(channels, buffer.sampleRate);
+          if (take.silent) return { silent: true };
+          return {
+            blob: raw,
+            type,
+            duration: buffer.duration,
+            wave: { peaks: waveform(mixToMono(channels), BARS), duration: buffer.duration },
+            notes: { camera: true, quiet: take.quiet, clipped: take.clipped },
+          };
+        } catch {
+          return { blob: raw, type };
+        }
+      }
+
+      async function save() {
+        clearInterval(timerId);
+        $("timer").textContent = "";
+        const seconds = (performance.now() - startedAt) / 1000;
+        const type = (recorder.mimeType || (onCamera ? "video/webm" : "audio/webm")).split(";")[0];
+        recorder = null;
+        setRecLabel(false);
+        try {
+          if (seconds < 0.7) {
+            notice(T.tooShort);
+            return;
+          }
+          notice(T.processing);
+          const raw = new Blob(chunks, { type });
+          const take = onCamera ? await prepareCamera(raw, type) : await prepare(raw, type);
+          if (take.silent) {
+            notice(T.silent);
+            return;
+          }
+          const item = state.items[takeIndex];
+          const res = await fetch("api/take/" + encodeURIComponent(item.id), {
+            method: "PUT",
+            headers: { "content-type": take.type },
+            body: take.blob,
+          });
+          if (!res.ok) {
+            notice(T.saveFailed + (await res.text()));
+            return;
+          }
+          state = await res.json();
+          const now = state.items[takeIndex];
+          if (take.wave) waves.set(keyOf(now), take.wave);
+          files.set(keyOf(now), URL.createObjectURL(take.blob));
+          lastNotes = take.notes ? { id: now.id, ...take.notes } : null;
+          fresh = now.id;
+          const length = take.duration ?? seconds;
+          const short = state.mode === "sample" && length < 12 ? T.aimLonger : "";
+          notice(fill(T.saved, { id: now.id, s: length.toFixed(1) }) + short, !short);
+          const next = state.mode === "sample" || !$("autoNext").checked ? -1 : state.items.findIndex((i, k) => k > takeIndex && i.status !== "ok");
+          busy = false;
+          if ($("autoPlay").checked) {
+            // Listen first; the next line comes when the take has played to its end.
+            render();
+            heardNext = next;
+            playTake(0);
+          } else {
+            if (next >= 0) {
+              index = next;
+              fresh = null;
+            }
+            render();
+          }
+        } finally {
+          busy = false;
+        }
+      }
+
+      /** The earlier take of the line comes back; pressed again, it swaps back. */
+      async function restore() {
+        if (busy || recorder) return;
+        const item = state.items[index];
+        heardNext = -1;
+        stopAudio();
+        const res = await fetch("api/take/" + encodeURIComponent(item.id) + "/restore", { method: "POST" });
+        if (!res.ok) {
+          notice(T.saveFailed + (await res.text()));
+          return;
+        }
+        state = await res.json();
+        lastNotes = null;
+        notice(T.restored, true);
+        render();
+      }
+
+      async function done() {
+        if (recorder) recorder.stop();
+        await saved;
+        stopAudio();
+        const open = state.items.filter((i) => i.status !== "ok").length;
+        if (open && !(await confirmDialog({ title: T.finishTitle, body: fill(T.finishBody, { open, total: state.items.length }), confirm: T.finishConfirm, cancel: T.keepRecording, close: T.close }))) return;
+        await fetch("api/done", { method: "POST" });
+        stream?.getTracks().forEach((t) => t.stop());
+        if (state.video) {
+          // A video's narration: back to the video page, which says in a toast what was saved.
+          sessionStorage.setItem("videos.toast", fill(T.savedToast, { n: state.items.length - open, total: state.items.length }));
+          location.href = "/#" + encodeURIComponent(state.video);
+          return;
+        }
+        document.body.innerHTML = '<div class="wb-page"><div class="wb-empty"><strong></strong><p></p></div></div>';
+        document.querySelector(".wb-empty strong").textContent = T.allSet;
+        document.querySelector(".wb-empty p").textContent = T.allSetBody;
+      }
+
+      // A clicked button keeps focus, and Space would then press it again: drop the focus.
+      for (const [id, fn] of [["recBtn", () => toggle()], ["playBtn", togglePlay], ["aiPlayBtn", toggleAi], ["prevBtn", () => move(-1)], ["nextBtn", () => move(1)], ["restoreBtn", restore], ["doneBtn", done]]) {
+        $(id).addEventListener("click", (e) => {
+          e.currentTarget.blur();
+          fn();
+        });
+      }
+      for (const button of document.querySelectorAll("[data-wb-theme-toggle]")) button.addEventListener("click", () => button.blur());
+      document.addEventListener("keydown", (e) => {
+        // A dialog takes its own keys: Space presses its focused button there.
+        if (e.target.tagName === "INPUT" || e.repeat || document.querySelector("dialog[open]")) return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          toggle(true);
+        } else if (e.code === "KeyP") togglePlay();
+        else if (e.code === "KeyA") toggleAi();
+        else if (e.key === "ArrowRight") move(1);
+        else if (e.key === "ArrowLeft") move(-1);
+      });
+
+      load().then(() => {
+        // The video page's server stops after 30 idle minutes: an open recording page keeps it up.
+        if (state.video) setInterval(() => fetch("/api/ping").catch(() => {}), 60 * 1000);
+      });
+    </script>
+  </body>
+</html>

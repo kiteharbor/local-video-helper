@@ -1,0 +1,25 @@
+#!/bin/sh
+# Runs the video tool: ./video <command> [options], for example: ./video status
+# It needs a Node.js with the fix for CVE-2026-111497 (22.23.4, 24.22.1, 26.12.1 or newer). Without
+# one, it first downloads a portable Node.js into .local/node (no admin rights, nothing installed
+# outside this folder). A portable Node.js without the fix is downloaded again.
+ROOT=$(cd "$(dirname "$0")" && pwd)
+OK="$ROOT/tools/bootstrap/node-ok.cjs"
+case "$(uname -s)" in
+  # Git Bash on Windows: the Windows Node.js, fetched the way video.cmd fetches it.
+  MINGW* | MSYS* | CYGWIN*) WINDOWS=1; NODE="$ROOT/.local/node/node.exe" ;;
+  *) WINDOWS=; NODE="$ROOT/.local/node/bin/node" ;;
+esac
+if [ -x "$NODE" ] && "$NODE" "$OK" 2>/dev/null; then
+  :
+elif command -v node >/dev/null 2>&1 && node "$OK" 2>/dev/null; then
+  NODE=node
+else
+  echo "No Node.js with the fix for CVE-2026-111497 (22.23.4, 24.22.1, 26.12.1 or newer). Getting a portable Node.js into .local/node ..."
+  if [ -n "$WINDOWS" ]; then
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/tools/bootstrap/node.ps1")" || exit 1
+  else
+    sh "$ROOT/tools/bootstrap/node.sh" || exit 1
+  fi
+fi
+exec "$NODE" "$ROOT/tools/video.ts" "$@"

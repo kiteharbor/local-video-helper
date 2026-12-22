@@ -1,0 +1,7 @@
+{
+  "voice": "kokoro:af_heart",
+  "style": "modern",
+  "finish": "compact",
+  "pauses": { "lead": 0.4, "gap": 0.45, "tail": 0.9 },
+  "pronounce": {}
+}

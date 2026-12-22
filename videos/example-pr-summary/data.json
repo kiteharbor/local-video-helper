@@ -1,0 +1,142 @@
+{
+  "recipe": "pr-summary",
+  "voice": "kokoro:am_michael",
+  "style": "modern",
+  "kicker": "Planet Quiz · pull request #42 · for QA",
+  "title": "A daily challenge",
+  "subtitle": "What changed, and how to test it",
+  "idea": "Every day, all players get the **same five questions**, and a **streak** counts the days in a row.",
+  "flow": [
+    {
+      "name": "App",
+      "note": "asks for today's challenge"
+    },
+    {
+      "name": "API",
+      "note": "GET /daily-challenge"
+    },
+    {
+      "name": "Challenge service",
+      "note": "picks 5 questions at 00:00 UTC"
+    },
+    {
+      "name": "Streaks table",
+      "note": "score and streak per player"
+    }
+  ],
+  "call": {
+    "request": {
+      "method": "GET",
+      "url": "/api/v1/daily-challenge",
+      "headers": [
+        "X-Player-Id: <player id>"
+      ]
+    },
+    "response": {
+      "status": 200,
+      "body": "{\n  \"date\": \"2026-12-14\",\n  \"questions\": [<5 question IDs>],\n  \"streak\": 3\n}",
+      "note": "The same five questions for every player that day"
+    }
+  },
+  "setup": {
+    "columns": [
+      "Before you test",
+      "Value"
+    ],
+    "rows": [
+      {
+        "cells": [
+          "Deploy order",
+          "the server first, then the app"
+        ]
+      },
+      {
+        "cells": [
+          "Feature flag",
+          "`daily_challenge`, off by default"
+        ],
+        "tone": "warn"
+      },
+      {
+        "cells": [
+          "Test accounts",
+          "`qa-01` to `qa-05`"
+        ]
+      },
+      {
+        "cells": [
+          "Date on staging",
+          "header `X-Debug-Date: 2026-12-15`"
+        ],
+        "tone": "info"
+      }
+    ]
+  },
+  "steps": [
+    "Turn the flag on and play **today's challenge** to the end",
+    "Open it again: you see your **score**, not new questions",
+    "Set tomorrow's date and play: the streak is **2**"
+  ],
+  "log": {
+    "label": "server log",
+    "lines": [
+      {
+        "text": "10:15:02 INFO challenge.served player=qa-01 questions=5",
+        "note": "The challenge is served"
+      },
+      {
+        "text": "10:16:40 INFO challenge.done player=qa-01 score=4 streak=1",
+        "note": "The score and the **streak**"
+      },
+      {
+        "text": "10:17:05 WARN challenge.replay player=qa-01 status=409",
+        "note": "A second try the same day"
+      }
+    ]
+  },
+  "edges": {
+    "columns": [
+      "Case",
+      "Expected"
+    ],
+    "rows": [
+      {
+        "cells": [
+          "Flag off",
+          "`404`, no challenge in the app"
+        ],
+        "tone": "info"
+      },
+      {
+        "cells": [
+          "Second try the same day",
+          "`409`, the app shows the score"
+        ],
+        "tone": "good"
+      },
+      {
+        "cells": [
+          "A day missed",
+          "the streak starts again at 1"
+        ],
+        "tone": "warn"
+      },
+      {
+        "cells": [
+          "No answer in 5 s",
+          "\"Try later\", one retry"
+        ],
+        "tone": "bad"
+      }
+    ]
+  },
+  "checks": [
+    "The same five questions on two phones",
+    "The score after a second try",
+    "The streak after a missed day"
+  ],
+  "source": "Example data: a made-up pull request (owner/planet-quiz#42), for the tool's examples. Replace it with your own.",
+  "pronounce": {
+    "UTC": "U T C"
+  }
+}

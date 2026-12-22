@@ -1,0 +1,53 @@
+{
+  "format": "vertical",
+  "style": "lively",
+  "voice": "kokoro:af_heart",
+  "subtitles": true,
+  "pauses": {
+    "lead": 0.3,
+    "gap": 0.3,
+    "tail": 0.8
+  },
+  "highlight": [
+    "dash",
+    "back",
+    "hotfix"
+  ],
+  "kicker": "Git tip",
+  "title": "Back to your last branch",
+  "command": "git switch -",
+  "before": {
+    "label": "terminal",
+    "lines": [
+      {
+        "text": "$ git switch feature/quiz"
+      },
+      {
+        "text": "$ git switch hotfix/login"
+      },
+      {
+        "text": "Switched to branch 'hotfix/login'",
+        "tone": "ok"
+      }
+    ]
+  },
+  "after": {
+    "label": "terminal",
+    "lines": [
+      {
+        "text": "$ git switch -"
+      },
+      {
+        "text": "Switched to branch 'feature/quiz'",
+        "tone": "ok"
+      }
+    ]
+  },
+  "branches": [
+    "feature/quiz",
+    "hotfix/login"
+  ],
+  "same": "The dash means `@{-1}`: the branch before this one",
+  "ask": "Send this to a teammate who still types **branch names**",
+  "source": "Source: git help switch. The branch names are made up."
+}

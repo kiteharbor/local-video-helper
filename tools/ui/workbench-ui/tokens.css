@@ -1,0 +1,138 @@
+/* Workbench UI 0.1.0, Kite Harbor's own look for its tools, under this repository's MIT license. Do not edit this copy. */
+/*
+ * Workbench UI tokens.
+ *
+ * Every colour has a light and a dark value, side by side in light-dark(). The theme is
+ * `data-theme="light|dark"` on <html>, set before the first paint (see js/theme.js); without it the
+ * page follows the system. Components use these tokens only: no raw colours, sizes or fonts.
+ *
+ * To brand a tool, override the accent (and the font if you have one) on :root after this file.
+ * Keep --wb-accent-solid at 4.5:1 or more under white text, also when a hover brightens it.
+ */
+
+:root {
+	color-scheme: light dark;
+
+	/* Surfaces, from the page up: page, panel (cards, tiles, dialogs), raised (controls, hovers). */
+	--wb-bg: light-dark(#f5f6f8, #0e1117);
+	--wb-backdrop: light-dark(#e1e4e9, #0e1117);
+	--wb-panel: light-dark(#ffffff, #161b25);
+	--wb-panel-2: light-dark(#eceff4, #1c2230);
+	--wb-table-head: light-dark(#eceff4, #262e3e);
+	/* A field is one step off what it sits on: the panel colour on the page, the page colour on a
+	   panel. On the same ground a field disappears. `.wb-panel` and friends set it again. */
+	--wb-control-bg: var(--wb-panel);
+	--wb-border: light-dark(#d2d7e0, #2b3242);
+	--wb-rule: color-mix(in srgb, var(--wb-border) 60%, transparent);
+
+	/* Text. --wb-on-status sits on a filled status colour; white sits on --wb-accent-solid. */
+	--wb-text: light-dark(#1a1f2b, #e7eaf0);
+	--wb-muted: light-dark(#5b6577, #98a2b6);
+	--wb-on-status: light-dark(#ffffff, #0e1117);
+	--wb-on-accent: #ffffff;
+
+	/* Accent. --wb-accent is for links, focus rings and marks; as text, its light value keeps 4.5:1 on
+	   the raised panel and on a warn or fail wash too. A filled control takes the deeper
+	   --wb-accent-solid: white on it is 6.7:1 at rest and 5.7:1 under a hover's brightness(1.12),
+	   where #2563eb fell to 4.4:1. Accent text on an accent tint is drawn towards the text colour. */
+	--wb-accent: light-dark(#2158e0, #4f8cff);
+	--wb-accent-solid: #1d4ed8;
+	--wb-accent-text: color-mix(in srgb, var(--wb-accent) 70%, var(--wb-text));
+	--wb-focus-halo: light-dark(rgba(37, 99, 235, .18), rgba(79, 140, 255, .22));
+
+	/* Status. Each colour works as text and as a fill (with --wb-on-status on it). The light values
+	   are darker so they read as text on white. */
+	--wb-ok: light-dark(#157a3a, #22c55e);
+	--wb-warn: light-dark(#8a5a00, #ffc53d);
+	--wb-fail: light-dark(#b3261e, #ff6b6b);
+	--wb-none: light-dark(#5f6878, #8b94a7);
+	--wb-planned: light-dark(#6750d4, #8b7cf6);
+	--wb-ok-bg: light-dark(rgba(21, 128, 61, .07), rgba(34, 197, 94, .09));
+	--wb-warn-bg: light-dark(rgba(138, 90, 0, .08), rgba(255, 197, 61, .08));
+	--wb-fail-bg: light-dark(rgba(179, 38, 30, .06), rgba(255, 107, 107, .1));
+	--wb-warn-border: light-dark(rgba(138, 90, 0, .35), rgba(255, 197, 61, .5));
+	/* A value that is good or complete, and the string colour in code. */
+	--wb-success-text: light-dark(#197a48, #7ee2a8);
+
+	/* Tints name a kind of action, so two buttons that do different things never look alike. The
+	   accent commits; a tint says what a button is for. Keep one tint per kind across a tool:
+	   purple reference ("How it works"), violet news ("What changed"), teal share, green add,
+	   orange calendar and dates, pink report, amber a costly action (refresh, rerun). */
+	--wb-tint-purple: light-dark(#7c3aed, #a06bff);
+	--wb-tint-violet: light-dark(#6d28d9, #8b5cf6);
+	--wb-tint-teal: light-dark(#0d9488, #14b8a6);
+	--wb-tint-green: light-dark(#15803d, #4ade80);
+	--wb-tint-orange: light-dark(#c2410c, #fb923c);
+	--wb-tint-pink: light-dark(#db2777, #f472b6);
+	--wb-tint-amber: light-dark(#8a5a00, #ffc53d);
+	--wb-tint-blue: var(--wb-accent);
+
+	/* Hues for groups (batches, regions, teams): calm, apart from the status colours. */
+	--wb-group-0: light-dark(#3f6fa8, #7aa2d8);
+	--wb-group-1: light-dark(#4d8a62, #8fbf9f);
+	--wb-group-2: light-dark(#96702a, #c9a86b);
+	--wb-group-3: light-dark(#85558a, #b58fb5);
+	--wb-group-4: light-dark(#2f7f87, #6fb3b8);
+	--wb-group-5: light-dark(#a05656, #c98f8f);
+	--wb-group-6: light-dark(#6a7033, #9aa06f);
+	--wb-group-7: light-dark(#5a5da0, #8d8fc0);
+
+	/* Code, in the colours of an editor: keys take the accent, strings the success green. */
+	--wb-code-key: light-dark(#1d4ed8, #4f8cff);
+	--wb-code-string: var(--wb-success-text);
+	--wb-code-number: var(--wb-warn);
+	--wb-code-keyword: light-dark(#7c3aed, #c4a5ff);
+	--wb-code-operator: light-dark(#b83d0b, #fb923c);
+	--wb-code-function: light-dark(#0f766e, #2dd4bf);
+
+	/* Type. One base size; everything else is a step of it in rem. */
+	--wb-font: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+	--wb-font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
+	--wb-font-size: 14px;
+	--wb-line-height: 1.55;
+
+	/* One height for every button, field, select and segmented control. */
+	--wb-control-h: 32px;
+
+	/* Radii by role: pill labels, fields, controls, cards and menus, tiles and panels, dialogs. */
+	--wb-radius-xs: 4px;
+	--wb-radius-sm: 6px;
+	--wb-radius: 8px;
+	--wb-radius-md: 10px;
+	--wb-radius-lg: 12px;
+	--wb-radius-xl: 14px;
+	--wb-radius-pill: 999px;
+
+	/* Elevation: only floating things cast a shadow; cards and tiles at rest do not. */
+	--wb-shadow-color: light-dark(rgba(0, 0, 0, .14), rgba(0, 0, 0, .35));
+	--wb-shadow: 0 10px 28px var(--wb-shadow-color);
+	--wb-dialog-shadow-color: light-dark(rgba(0, 0, 0, .22), rgba(0, 0, 0, .5));
+	--wb-dialog-shadow: 0 24px 64px var(--wb-dialog-shadow-color);
+	--wb-scrim: rgba(6, 8, 14, .55);
+
+	/* Motion: short, easing out. Nothing moves under prefers-reduced-motion (see base.css). */
+	--wb-fast: .12s;
+	--wb-mid: .2s;
+	--wb-slow: .25s;
+	--wb-ease: ease;
+	--wb-ease-out: cubic-bezier(.2, .7, .2, 1);
+
+	/* Layout. --wb-head-h is the sticky head's height, kept in step by js/navigation.js. */
+	--wb-page-max: 1600px;
+	--wb-read-max: 840px;
+	--wb-nav-w: 13.5rem;
+	--wb-head-h: 56px;
+
+	/* Drawn shapes, used as masks so they take the colour they are painted with. */
+	--wb-chevron-down: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2012%208%22%20fill=%22none%22%3E%3Cpath%20d=%22M1%201.5L6%206.5L11%201.5%22%20stroke=%22black%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E');
+	--wb-chevron-right: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%208%2012%22%20fill=%22none%22%3E%3Cpath%20d=%22M1.5%201L6.5%206L1.5%2011%22%20stroke=%22black%22%20stroke-width=%221.6%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E');
+	--wb-search-icon: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%3E%3Ccircle%20cx=%2211%22%20cy=%2211%22%20r=%226.5%22%20stroke=%22black%22%20stroke-width=%222%22/%3E%3Cpath%20d=%22M16%2016l4.5%204.5%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E');
+}
+
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}

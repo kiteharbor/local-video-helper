@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <!-- The build copies these into assets/ and picks style.css from the chosen style. -->
+    <link rel="stylesheet" href="assets/theme.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+    <script src="assets/gsap.min.js"></script>
+    <script src="assets/motion.js"></script>
+    <style>
+      /* Scene A: title, anchored to the upper left third */
+      #sA .center {
+        position: absolute;
+        left: var(--safe-x);
+        top: 300px;
+        width: 1500px;
+      }
+      #sA .title {
+        margin-top: 28px;
+      }
+      #aRule {
+        width: 220px;
+        margin-top: 56px;
+      }
+
+      /* Scene B: the number on the left, the steps on the right */
+      #sB .number {
+        position: absolute;
+        left: var(--safe-x);
+        top: 300px;
+        width: 700px;
+      }
+      #bUnit {
+        margin-top: 8px;
+        font-size: 56px;
+        font-weight: var(--heading-weight);
+      }
+      #bLabel {
+        margin-top: 28px;
+        color: var(--muted);
+      }
+      #sB .steps {
+        position: absolute;
+        left: 980px;
+        top: 250px;
+        width: 780px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+      .step {
+        display: flex;
+        gap: 28px;
+        align-items: center;
+        padding: 30px 36px;
+      }
+      .step .n {
+        flex: none;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 36px;
+        font-weight: 800;
+        line-height: 72px;
+        text-align: center;
+      }
+      .step .t {
+        font-size: 38px;
+        font-weight: 600;
+      }
+
+      /* Scene C: takeaway */
+      #sC .center {
+        position: absolute;
+        left: var(--safe-x);
+        top: 360px;
+        width: 1500px;
+      }
+      #cLine {
+        font-size: 88px;
+        font-weight: var(--display-weight);
+        letter-spacing: -0.03em;
+        line-height: 1.12;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- __TOTAL__, __<SCENE>_START__ and __<SCENE>_DUR__ come from the narration timing.
+         Each scene keeps its content in .stage: Motion.flow() moves the stage between scenes. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__TOTAL__" data-width="1920" data-height="1080">
+      <div id="sA" class="clip" data-start="__A_START__" data-duration="__A_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="center">
+            <div class="kicker" id="aKicker"></div>
+            <div class="title" id="aTitle"></div>
+            <div class="rule" id="aRule"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sB" class="clip" data-start="__B_START__" data-duration="__B_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="number">
+            <div class="big-number accent" id="bValue">0</div>
+            <div id="bUnit"></div>
+            <div class="body" id="bLabel"></div>
+          </div>
+          <div class="steps" id="bSteps"></div>
+        </div>
+      </div>
+
+      <div id="sC" class="clip" data-start="__C_START__" data-duration="__C_DUR__" data-track-index="0">
+        <div class="stage">
+          <div class="center">
+            <div id="cLine"></div>
+          </div>
+          <div class="source" id="cSource"></div>
+        </div>
+      </div>
+<!--NARRATION_AUDIO-->
+    </div>
+
+    <script>
+      // Injected by the build: the numbers from data.json, and when each narration line starts.
+      const DATA = __DATA__;
+      const T = __TIMING__;
+      const at = (id) => T.line[id].start;
+      const dur = (id) => T.line[id].dur;
+      const M = Motion;
+
+      document.getElementById("aKicker").textContent = DATA.kicker;
+      document.getElementById("aTitle").textContent = DATA.title;
+      document.getElementById("bUnit").textContent = DATA.fact.unit;
+      document.getElementById("bLabel").textContent = DATA.fact.label;
+      document.getElementById("cLine").innerHTML = M.md(DATA.takeaway);
+      document.getElementById("cSource").textContent = DATA.source;
+      const steps = DATA.steps.map((text, i) => {
+        const card = document.createElement("div");
+        card.className = "card step";
+        card.innerHTML = `<div class="n">${i + 1}</div><div class="t"></div>`;
+        card.querySelector(".t").textContent = text;
+        document.getElementById("bSteps").appendChild(card);
+        return card;
+      });
+
+      // One paused timeline. The renderer seeks it frame by frame, so animate only through it.
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      M.backdrop(tl, T);
+      M.flow(tl, T);
+
+      // A: kicker, then the title word by word as the voice reads it, then the accent rule
+      M.enter(tl, "#aKicker", Math.max(0.1, at("A1") - 0.25), { from: "left" });
+      M.revealWords(tl, "#aTitle", at("A1"));
+      M.rule(tl, "#aRule", at("A1") + dur("A1") * 0.7);
+
+      // B: the number counts up on "three steps"; each step card lands as the voice names it
+      M.enter(tl, "#bValue", at("B1"), { from: "none" });
+      M.count(tl, "#bValue", { to: DATA.fact.value, at: at("B1") });
+      M.enter(tl, "#bUnit", at("B1") + 0.2, { from: "left" });
+      M.enter(tl, "#bLabel", at("B1") + 0.5, { from: "none" });
+      steps.forEach((card, i) => M.enter(tl, card, at("B2") + dur("B2") * (i / steps.length), { from: "right" }));
+
+      // C: the takeaway, its key word marked, then the source
+      M.revealWords(tl, "#cLine", at("C1"));
+      M.mark(tl, "#cLine", at("C1") + dur("C1") * 0.6);
+      M.enter(tl, "#cSource", at("C1") + 0.8, { from: "none" });
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

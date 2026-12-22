@@ -1,0 +1,58 @@
+/* Style "modern": light, clean and editorial. Paper background, ink text, a strong blue accent,
+   words that rise into place and scenes that slide on. For explainers and how-to videos. */
+
+:root {
+  --bg: #f4f2ec;
+  --surface: #ffffff;
+  --text: #15171c;
+  --muted: #5a606c;
+  --line: #d8dbe2;
+  --dim: #c9cdd6;
+  --accent: #2348e0;
+  --accent-2: #e8562a;
+  --accent-3: #0f9d8a;
+  --on-accent: #ffffff;
+  --mark: rgba(35, 72, 224, 0.18);
+
+  --good: #16803c;
+  --bad: #c62a2a;
+  --warn: #9a6700;
+  --info: #2348e0;
+
+  /* Darker series colours, so they read on paper. */
+  --series-a: #b07a00;
+  --series-b: #1f6fd1;
+  --series-c: #c4561c;
+
+  --title-size: 112px;
+  --heading-size: 58px;
+  --number-size: 176px;
+  --display-weight: 750;
+  --heading-weight: 700;
+  --radius: 20px;
+  --card-border: 2px solid var(--line);
+  --shadow: 0 24px 60px rgba(21, 23, 28, 0.08);
+  --kicker-color: var(--accent);
+  --kicker-transform: uppercase;
+  --kicker-tracking: 0.14em;
+  --word-overflow: hidden;
+}
+
+.bd-grid {
+  background-image: radial-gradient(rgba(21, 23, 28, 0.13) 2px, transparent 2.5px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 70% 30%, #000 0%, transparent 70%);
+}
+.bd-glow.a {
+  right: -300px;
+  top: -560px;
+  background: radial-gradient(circle, rgba(35, 72, 224, 0.2), rgba(35, 72, 224, 0) 62%);
+}
+.bd-glow.b {
+  left: -460px;
+  bottom: -640px;
+  background: radial-gradient(circle, rgba(232, 86, 42, 0.16), rgba(232, 86, 42, 0) 62%);
+}
+.bd-progress {
+  height: 8px;
+}

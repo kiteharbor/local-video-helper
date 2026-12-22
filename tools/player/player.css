@@ -1,0 +1,268 @@
+/* The player of an exported page. The stage stays at the video's size (1920 x 1080, or 1080 x 1920
+   for a vertical video) and is scaled into the window.
+   The controls wear Workbench UI: export-html.ts puts the kit's tokens on .hfp only, so the video
+   keeps its own colours and fonts, and the player takes the tokens' dark values in both themes,
+   because its bar sits over the picture, as in any video player. The black around the stage is
+   the video's letterbox, not a part of the controls. */
+html.hfp-on,
+html.hfp-on body {
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+html.hfp-on #root,
+html.hfp-capture #root {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  background: var(--bg);
+  transform-origin: 0 0;
+}
+html.hfp-on[data-format="vertical"] #root,
+html.hfp-capture[data-format="vertical"] #root {
+  width: 1080px;
+  height: 1920px;
+}
+
+.hfp {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  color-scheme: dark;
+  color: var(--wb-text);
+  font: 500 var(--wb-font-size) / 1.4 var(--wb-font);
+}
+.hfp button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--wb-control-h);
+  min-width: var(--wb-control-h);
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background var(--wb-fast) var(--wb-ease),
+    border-color var(--wb-fast) var(--wb-ease);
+}
+.hfp button:hover {
+  background: var(--wb-panel-2);
+}
+.hfp button:focus-visible,
+.hfp-track:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 2px;
+}
+.hfp svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  pointer-events: none;
+}
+.hfp svg .hfp-wave,
+.hfp svg .hfp-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hfp-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: min(920px, calc(100% - 32px));
+  padding: 0.375rem 0.6rem;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-xl);
+  background: color-mix(in srgb, var(--wb-bg) 88%, transparent);
+  box-shadow: var(--wb-shadow);
+  backdrop-filter: blur(6px);
+  transform: translateX(-50%);
+  transition: opacity 0.3s ease;
+  pointer-events: auto;
+}
+.hfp-time {
+  min-width: 92px;
+  padding: 0 6px;
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hfp-track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  margin: 0 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--wb-muted) 40%, transparent);
+  cursor: pointer;
+  touch-action: none;
+}
+.hfp-track::before {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+.hfp-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--wb-accent);
+}
+.hfp-mark {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--wb-muted);
+  transform: translateX(-1px);
+}
+/* Present: a labelled control, filled while the presentation runs. */
+.hfp .hfp-mode {
+  padding: 0 0.85rem;
+  border-color: var(--wb-border);
+  background: var(--wb-panel);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.hfp .hfp-mode:hover {
+  border-color: var(--wb-muted);
+  background: var(--wb-panel);
+}
+.hfp .hfp-mode[aria-pressed="true"] {
+  border-color: var(--wb-accent-solid);
+  background: var(--wb-accent-solid);
+  color: var(--wb-on-accent);
+}
+.hfp .hfp-mode[aria-pressed="true"]:hover {
+  background: color-mix(in srgb, var(--wb-accent-solid) 82%, #000);
+}
+/* A phone: the track gets a row of its own above the buttons. */
+@media (max-width: 600px) {
+  .hfp-bar {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    gap: 2px;
+  }
+  .hfp-track {
+    order: -1;
+    flex: 1 0 100%;
+    margin: 12px 4px 8px;
+  }
+  .hfp button {
+    padding: 0 0.35rem;
+  }
+  .hfp-time {
+    min-width: 0;
+    margin-right: auto;
+  }
+}
+
+/* The play mark in the middle of the picture before the first play, as on a video's poster. It is
+   a part of the picture, not a control: a press on it is a press on the picture, which plays. */
+.hfp-big {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  border: 1px solid var(--wb-border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--wb-bg) 76%, transparent);
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  transition: background var(--wb-fast) var(--wb-ease);
+}
+.hfp-big:hover {
+  background: color-mix(in srgb, var(--wb-bg) 90%, transparent);
+}
+.hfp-big svg {
+  width: 44px;
+  height: 44px;
+}
+.hfp-start .hfp-big {
+  display: flex;
+}
+/* Presentation mode: what to press, in the middle, when the mode starts. */
+.hfp-intro {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 22px 28px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-xl);
+  background: color-mix(in srgb, var(--wb-bg) 92%, transparent);
+  box-shadow: var(--wb-dialog-shadow);
+  text-align: center;
+  font-size: 16px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity 0.3s ease,
+    visibility 0.3s;
+}
+.hfp-intro.hfp-show {
+  opacity: 1;
+  visibility: visible;
+}
+.hfp-intro b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 22px;
+  font-weight: 600;
+}
+.hfp-intro p {
+  margin: 6px 0 0;
+  color: var(--wb-muted);
+}
+.hfp-intro kbd {
+  padding: 0 7px;
+  border: 1px solid var(--wb-border);
+  border-bottom-width: 2px;
+  border-radius: var(--wb-radius-xs);
+  color: var(--wb-text);
+  font: inherit;
+  font-size: 14px;
+}
+.hfp-idle .hfp-bar {
+  opacity: 0;
+}
+/* A keyboard user always sees where the focus is. */
+.hfp-idle .hfp-bar:has(:focus-visible) {
+  opacity: 1;
+}
+html.hfp-no-cursor,
+html.hfp-no-cursor body {
+  cursor: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hfp-bar,
+  .hfp-intro,
+  .hfp-big,
+  .hfp button {
+    transition: none;
+  }
+}
