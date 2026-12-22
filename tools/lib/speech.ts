@@ -18,9 +18,12 @@ export function words(n: number): string {
 /** A decimal read digit by digit after the point: 2.03 -> "two point zero three". */
 export function decimal(value: number, digits = 2): string {
   // Drop trailing zeros of the fraction only: 1.70 -> "1.7", but 10 stays "10".
-  const text = digits > 0 ? value.toFixed(digits).replace(/0+$/, "").replace(/\.$/, "") : value.toFixed(0);
+  const size = Math.abs(value);
+  const text = digits > 0 ? size.toFixed(digits).replace(/0+$/, "").replace(/\.$/, "") : size.toFixed(0);
   const [whole, frac] = text.split(".");
-  return words(Number(whole)) + (frac ? " point " + [...frac].map((d) => ONES[Number(d)]).join(" ") : "");
+  // The sign apart: "-0.5" has a whole part of -0, which would lose it.
+  const sign = value < 0 && Number(text) !== 0 ? "minus " : "";
+  return sign + words(Number(whole)) + (frac ? " point " + [...frac].map((d) => ONES[Number(d)]).join(" ") : "");
 }
 
 /** Milliseconds as spoken seconds: 1674 -> "one point six seven seconds", 1000 -> "one second". */

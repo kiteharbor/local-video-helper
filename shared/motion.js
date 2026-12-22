@@ -53,8 +53,9 @@
   const drift = finish === "rich" || P.drift !== false;
 
   const color = (name) => getComputedStyle(root).getPropertyValue(name.startsWith("--") ? name : `--${name}`).trim();
+  const many = (targets) => Array.isArray(targets) || targets instanceof NodeList || targets instanceof HTMLCollection;
   const list = (targets) =>
-    typeof targets === "string" ? [...document.querySelectorAll(targets)] : Array.isArray(targets) ? targets.flatMap(list) : targets ? [targets] : [];
+    typeof targets === "string" ? [...document.querySelectorAll(targets)] : many(targets) ? [...targets].flatMap(list) : targets ? [targets] : [];
   const one = (target) => list(target)[0];
 
   /** **word** in a string becomes a marked word. Escapes the rest. */
@@ -309,8 +310,8 @@
     const w1 = wave(90, 26, "rgba(120, 220, 230, 0.18)", 4);
     const w2 = wave(160, 20, "rgba(120, 220, 230, 0.10)", 3);
     back.appendChild(sea);
-    tl.fromTo(w1, { x: 0 }, { x: -185, duration: Math.min(total, 12), ease: "none", repeat: Math.ceil(total / 12) }, 0);
-    tl.fromTo(w2, { x: -90 }, { x: 95, duration: Math.min(total, 16), ease: "none", repeat: Math.ceil(total / 16) }, 0);
+    tl.fromTo(w1, { x: 0 }, { x: -185, duration: Math.min(total, 12), ease: "none", repeat: Math.ceil(total / 12) - 1 }, 0);
+    tl.fromTo(w2, { x: -90 }, { x: 95, duration: Math.min(total, 16), ease: "none", repeat: Math.ceil(total / 16) - 1 }, 0);
   }
 
   function backdrop(tl, T) {

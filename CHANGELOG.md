@@ -2,6 +2,19 @@
 
 The assistant reads this file after an update and tells you what changed. Newest first.
 
+## 0.23.1 (2026-12-22)
+
+- The recording page: a take that cannot be saved says so instead of staying silent, a full disk or
+  a locked file no longer stops the server, a press of Record while the browser asks for the
+  microphone opens it once, long sessions with the camera keep less in memory, a narration line
+  with `_` or `.` in its id can be recorded, and an earlier take comes back even when the newer
+  one's file is gone.
+- A spoken number between -1 and 0 keeps its "minus".
+- `status` and `doctor` work when one video's `data.json` is broken, footage with no cuts says
+  which footage it is, and a second render in the same minute no longer collides with the first.
+- In videos, lists of elements from `querySelectorAll` now animate like a list, the backdrop's
+  waves no longer run past the end, and two typed subtitles never show at once.
+
 ## 0.23.0 (2026-12-21)
 
 - Record your own voice after hearing the AI's. `./video record <name>` now speaks the lines with an

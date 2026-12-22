@@ -293,16 +293,18 @@ export function answerRecording(req: IncomingMessage, res: ServerResponse, rec: 
     rec.reference.make();
     return json(state());
   }
-  const ai = path.match(/^\/api\/ai\/([A-Za-z0-9-]+)$/);
+  // A line's id comes from narration.mjs and may hold any character; only the video's own ids match.
+  const ai = path.match(/^\/api\/ai\/([^/]+)$/);
   if (ai) {
-    const file = rec.reference && rec.items.some((i) => i.id === ai[1]) ? rec.reference.file(ai[1] as string) : "";
+    const id = decodeURIComponent(ai[1] as string);
+    const file = rec.reference && rec.items.some((i) => i.id === id) ? rec.reference.file(id) : "";
     if (req.method !== "GET" || !file || !existsSync(file)) return json({ error: "no AI take" }, 404);
     res.writeHead(200, { "content-type": "audio/wav", "content-length": statSync(file).size, "cache-control": "no-store" });
-    createReadStream(file).pipe(res);
+    sendStream(file, res);
     return;
   }
-  const match = path.match(/^\/api\/take\/([A-Za-z0-9-]+)(\/restore)?$/);
-  const item = match && rec.items.find((i) => i.id === match[1]);
+  const match = path.match(/^\/api\/take\/([^/]+?)(\/restore)?$/);
+  const item = match && rec.items.find((i) => i.id === decodeURIComponent(match[1] as string));
   if (!item) return json({ error: "not found" }, 404);
 
   // Restore: the newest earlier take comes back, and the one in use becomes the newest earlier one,
@@ -314,7 +316,9 @@ export function answerRecording(req: IncomingMessage, res: ServerResponse, rec: 
     const [back, ...rest] = earlierTakes(index, item.id, dir);
     if (!current || !back) return json({ error: "no earlier take" }, 404);
     const { history: _, ...now } = current;
-    index[item.id] = { ...back, history: [toHistory(now, item.id, dir), ...rest] };
+    // A take in use whose file is gone has nothing to keep; the earlier one still comes back.
+    const history = existsSync(join(dir, now.file)) ? [toHistory(now, item.id, dir), ...rest] : rest;
+    index[item.id] = { ...back, history };
     writeFileSync(indexFile, JSON.stringify(index, null, 2));
     return json(state());
   }
@@ -325,7 +329,7 @@ export function answerRecording(req: IncomingMessage, res: ServerResponse, rec: 
     if (!file || !existsSync(file)) return json({ error: "no take yet" }, 404);
     const type = (take.camera ? CAMERA_TYPE_FOR : TYPE_FOR)[extname(file)] ?? "application/octet-stream";
     res.writeHead(200, { "content-type": type, "content-length": statSync(file).size, "cache-control": "no-store" });
-    createReadStream(file).pipe(res);
+    sendStream(file, res);
     return;
   }
 
@@ -360,24 +364,38 @@ export function answerRecording(req: IncomingMessage, res: ServerResponse, rec: 
     req.pipe(sink);
     sink.on("finish", () => {
       if (failed) return;
-      const index = readIndex(indexFile);
-      // The take in use is not deleted: it goes to history/, and Restore brings it back.
-      const old = index[item.id];
-      let history = earlierTakes(index, item.id, dir);
-      if (old && existsSync(join(dir, old.file))) {
-        const { history: _, ...entry } = old;
-        history = [toHistory(entry, item.id, dir), ...history];
+      // This runs later, outside the request's try/catch: a full disk or a locked file must
+      // answer this take with an error, not end the server.
+      try {
+        const index = readIndex(indexFile);
+        // The take in use is not deleted: it goes to history/, and Restore brings it back.
+        const old = index[item.id];
+        let history = earlierTakes(index, item.id, dir);
+        if (old && existsSync(join(dir, old.file))) {
+          const { history: _, ...entry } = old;
+          history = [toHistory(entry, item.id, dir), ...history];
+        }
+        for (const gone of history.slice(KEPT_TAKES)) rmSync(join(dir, gone.file), { force: true });
+        const file = fileName(item.id, ext);
+        renameSync(part, join(dir, file));
+        index[item.id] = { file, hash: textHash(item.text), savedAt: new Date().toISOString(), ...(camera ? { camera: true } : {}), history: history.slice(0, KEPT_TAKES) };
+        writeFileSync(indexFile, JSON.stringify(index, null, 2));
+        json(state());
+      } catch (err) {
+        rmSync(part, { force: true });
+        if (!res.headersSent) json({ error: errorMessage(err) }, 500);
       }
-      for (const gone of history.slice(KEPT_TAKES)) rmSync(join(dir, gone.file), { force: true });
-      const file = fileName(item.id, ext);
-      renameSync(part, join(dir, file));
-      index[item.id] = { file, hash: textHash(item.text), savedAt: new Date().toISOString(), ...(camera ? { camera: true } : {}), history: history.slice(0, KEPT_TAKES) };
-      writeFileSync(indexFile, JSON.stringify(index, null, 2));
-      json(state());
     });
     return;
   }
   json({ error: "method not allowed" }, 405);
+}
+
+/** Sends a file. It may move between the check and the read, which must not end the server. */
+function sendStream(file: string, res: ServerResponse): void {
+  createReadStream(file)
+    .on("error", () => res.destroy())
+    .pipe(res);
 }
 
 /** When a line's AI take was made (ms), or null while it has not been spoken. */

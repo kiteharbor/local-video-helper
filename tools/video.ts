@@ -256,7 +256,12 @@ function cloneInUse(): boolean {
   const specs: unknown[] = [readConfig().voice, readPrefs().voice];
   for (const name of listDirs(join(ROOT, "videos"))) {
     const file = join(ROOT, "videos", name, "data.json");
-    if (existsSync(file)) specs.push(JSON.parse(readFileSync(file, "utf8")).voice);
+    if (!existsSync(file)) continue;
+    try {
+      specs.push(JSON.parse(readFileSync(file, "utf8")).voice);
+    } catch {
+      // One broken data.json must not stop status and doctor; its own build names it.
+    }
   }
   return specs.some((spec) => {
     try {
@@ -888,6 +893,7 @@ function cutFootage(video: Video, timing: Timing): Array<{ id: string; key: stri
   for (const [id, spec] of Object.entries(video.data.footage ?? {})) {
     const src = isAbsolute(spec.src) ? spec.src : join(video.dir, spec.src);
     if (!existsSync(src)) throw new Error(`Footage "${id}": ${spec.src} not found.${spec.how ? ` Make it with: ${spec.how}` : ""}`);
+    if (!spec.cuts?.length) throw new Error(`Footage "${id}": give at least one cut.`);
     const cuts = spec.cuts.map((given) => {
       const c = video.data.hook === "B" && typeof given.fromB === "number" ? { ...given, from: given.fromB } : given;
       const line = timing.line[c.line];
@@ -1096,7 +1102,9 @@ function putInPlace(temp: string, dir: string, base: string): string {
     try {
       renameSync(file, aside);
     } catch {
-      const stamped = `${base}-${new Date().toTimeString().slice(0, 5).replace(":", "")}`;
+      const time = `${base}-${new Date().toTimeString().slice(0, 8).replaceAll(":", "")}`;
+      let stamped = time;
+      for (let n = 2; existsSync(join(dir, `${stamped}.mp4`)); n++) stamped = `${time}-${n}`;
       renameSync(temp, join(dir, `${stamped}.mp4`));
       console.log(`${base}.mp4 is open in a player, so this version is saved as ${stamped}.mp4.`);
       return stamped;

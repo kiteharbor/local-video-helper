@@ -70,8 +70,11 @@
         tl.fromTo(span, { color: base }, { color: SAID, duration: 0.04, immediateRender: false }, from);
         if (w < line.words.length - 1) tl.fromTo(span, { color: SAID }, { color: base, duration: 0.04, immediateRender: false }, to);
       });
-      tl.fromTo(box, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.14, ease: "back.out(3)", immediateRender: false }, line.starts[0]);
-      tl.fromTo(box, { opacity: 1 }, { opacity: 0, duration: 0.01, immediateRender: false }, Math.max(line.starts[0] + 0.14, until - 0.01));
+      // A line the next one follows closely gets a shorter pop, and still leaves before it: never two.
+      const shown = Math.max(0.02, until - line.starts[0]);
+      const pop = Math.min(0.14, shown - 0.01);
+      tl.fromTo(box, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: pop, ease: "back.out(3)", immediateRender: false }, line.starts[0]);
+      tl.fromTo(box, { opacity: 1 }, { opacity: 0, duration: 0.01, immediateRender: false }, line.starts[0] + shown - 0.01);
     });
   }
 

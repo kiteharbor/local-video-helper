@@ -755,6 +755,17 @@
         return files.get(key);
       }
       const fileOf = (item) => fileFrom(keyOf(item), takeUrl(item));
+
+      /** Frees the takes of yours (never the AI's) that `drop` picks by their key. */
+      function forget(drop) {
+        const picked = (key) => !key.includes("|ai|") && drop(key);
+        for (const [key, url] of files) {
+          if (!picked(key)) continue;
+          URL.revokeObjectURL(url);
+          files.delete(key);
+        }
+        for (const key of decoded.keys()) if (picked(key)) decoded.delete(key);
+      }
       const aiFileOf = (item) => fileFrom(aiKeyOf(item), aiUrl(item));
 
       /** Plays the line on screen from `at` (0 to 1), or from where it stopped. */
@@ -1355,8 +1366,16 @@
 
       // ---- Recording.
 
-      async function ensureMic() {
-        if (stream) return;
+      // One request at a time: a second one while the browser still asks for permission would open
+      // the camera twice, and Done would stop only one of them.
+      let opening = null;
+      function ensureMic() {
+        if (stream) return Promise.resolve();
+        opening ??= openMic().finally(() => (opening = null));
+        return opening;
+      }
+
+      async function openMic() {
         stream = await navigator.mediaDevices.getUserMedia({
           // ?raw on the address leaves the browser's noise suppression off: the voice exactly as the
           // microphone hears it, for a quiet room.
@@ -1545,6 +1564,9 @@
           }
           state = await res.json();
           const now = state.items[takeIndex];
+          // The take before this one is not shown again. A camera take is hundreds of MB, so of
+          // those only the newest stays in memory; the others load again from the server.
+          forget((key) => onCamera || key.startsWith(now.id + "|"));
           if (take.wave) waves.set(keyOf(now), take.wave);
           files.set(keyOf(now), URL.createObjectURL(take.blob));
           lastNotes = take.notes ? { id: now.id, ...take.notes } : null;
@@ -1566,6 +1588,8 @@
             }
             render();
           }
+        } catch (err) {
+          notice(T.saveFailed + err.message);
         } finally {
           busy = false;
         }
@@ -1583,6 +1607,7 @@
           return;
         }
         state = await res.json();
+        forget((key) => key.startsWith(item.id + "|"));
         lastNotes = null;
         notice(T.restored, true);
         render();
